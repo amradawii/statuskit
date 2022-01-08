@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}{{ organization.name }} — StatusKit{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-6 py-10">
+  <div class="bg-white border border-stone-200 rounded-xl shadow-sm p-6 flex items-center justify-between">
+    <div>
+      <p class="text-sm text-stone-600">Signed in as {{ request.user.email }}</p>
+      <h1 class="mt-1 text-2xl font-semibold text-stone-900">{{ organization.name }}</h1>
+    </div>
+    <form method="post" action="{% url 'accounts:logout' %}">
+      {% csrf_token %}
+      <button
+        type="submit"
+        class="h-11 rounded-lg border border-stone-200 bg-white px-4 text-sm font-medium text-stone-900 transition-colors duration-150 hover:bg-stone-50"
+      >
+        Sign out
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
