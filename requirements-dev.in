@@ -1,0 +1,8 @@
+-r requirements.in
+black==21.12b0
+factory-boy>=3.2,<4.0
+flake8>=4.0,<5.0
+freezegun>=1.1,<2.0
+isort>=5.10,<6.0
+pytest>=6.2,<7.0
+pytest-django>=4.5,<5.0

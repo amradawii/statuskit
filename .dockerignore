@@ -1,0 +1,10 @@
+.git
+.gitignore
+.pytest_cache
+__pycache__
+*.pyc
+.env
+staticfiles
+media
+static/css/app.css
+statuskit_plan.md
