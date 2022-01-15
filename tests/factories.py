@@ -2,6 +2,7 @@ import factory
 from django.contrib.auth import get_user_model
 
 from accounts.models import Membership, Organization
+from monitors.models import Monitor
 
 User = get_user_model()
 
@@ -37,3 +38,16 @@ class MembershipFactory(factory.django.DjangoModelFactory):
     user = factory.SubFactory(UserFactory)
     organization = factory.SubFactory(OrganizationFactory)
     role = Membership.ROLE_OWNER
+
+
+class MonitorFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Monitor
+
+    organization = factory.SubFactory(OrganizationFactory)
+    name = factory.Sequence(lambda n: f"Storefront {n}")
+    monitor_type = Monitor.TYPE_HTTP
+    target = factory.Sequence(lambda n: f"https://service{n}.example.com/health")
+    interval_seconds = Monitor.INTERVAL_1M
+    timeout_seconds = 10
+    expected_status_code = 200
