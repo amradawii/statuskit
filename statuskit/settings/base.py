@@ -144,6 +144,11 @@ CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = "UTC"
 CELERY_ENABLE_UTC = True
-CELERY_BEAT_SCHEDULE = {}
+CELERY_BEAT_SCHEDULE = {
+    "dispatch-due-monitors": {
+        "task": "checks.tasks.dispatch_due_monitors",
+        "schedule": 10.0,
+    },
+}
 
 STATUSKIT_REGION = os.environ.get("STATUSKIT_REGION", "default")
