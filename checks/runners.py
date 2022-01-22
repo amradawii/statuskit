@@ -1,8 +1,10 @@
+import math
 import socket
 import ssl
 import time
 from dataclasses import dataclass
 from datetime import datetime
+from datetime import timezone as dt_timezone
 from typing import Callable, Optional
 
 import httpcore
@@ -12,7 +14,7 @@ from django.utils import timezone
 from httpcore._exceptions import ConnectError, ConnectTimeout, map_exceptions
 from httpcore.backends.sync import SyncBackend, SyncStream
 
-from checks.causes import cause_for_exception, cause_for_http_status
+from checks.causes import cause_for_exception, cause_for_http_status, cause_for_keyword
 from checks.models import CheckResult
 from monitors.models import Monitor
 
@@ -36,6 +38,91 @@ class CheckOutcome:
     ssl_subject: str = ""
 
 
+def _format_x509_name(name_tuples):
+    fields = {}
+    for rdn in name_tuples or ():
+        for key, value in rdn:
+            fields[key] = value
+    org = fields.get("organizationName", "")
+    cn = fields.get("commonName", "")
+    if org and cn and org != cn:
+        return f"{org} ({cn})"
+    return cn or org or ""
+
+
+def _parse_peer_cert(cert_dict):
+    if not cert_dict:
+        return None, "", ""
+    expires_at = None
+    not_after = cert_dict.get("notAfter")
+    if not_after:
+        timestamp = ssl.cert_time_to_seconds(not_after)
+        expires_at = datetime.fromtimestamp(timestamp, tz=dt_timezone.utc)
+    issuer = _format_x509_name(cert_dict.get("issuer"))
+    subject = _format_x509_name(cert_dict.get("subject"))
+    return expires_at, issuer[:255], subject[:255]
+
+
+def ssl_days_remaining(expires_at, now=None):
+    if expires_at is None:
+        return None
+    current = now or timezone.now()
+    delta_seconds = (expires_at - current).total_seconds()
+    return math.floor(delta_seconds / 86400)
+
+
+def _open_tcp_socket(
+    host,
+    port,
+    *,
+    timeout,
+    timings,
+    resolver=None,
+    ip_validator=None,
+    local_address=None,
+):
+    resolve_fn = resolver or socket.getaddrinfo
+    dns_start = time.monotonic()
+    infos = resolve_fn(host, port, 0, socket.SOCK_STREAM)
+    dns_ms = int(round((time.monotonic() - dns_start) * 1000))
+    timings["dns_ms"] = (timings.get("dns_ms") or 0) + dns_ms
+
+    if not infos:
+        raise socket.gaierror(socket.EAI_NONAME, "No address returned")
+
+    if ip_validator is not None:
+        for _, _, _, _, sockaddr in infos:
+            ip_validator(sockaddr[0], host)
+
+    last_err = None
+    sock = None
+    connect_start = time.monotonic()
+    for family, socktype, proto, _, sockaddr in infos:
+        candidate = None
+        try:
+            candidate = socket.socket(family, socktype, proto)
+            if timeout is not None:
+                candidate.settimeout(timeout)
+            if local_address is not None:
+                candidate.bind((local_address, 0))
+            candidate.connect(sockaddr)
+            sock = candidate
+            break
+        except OSError as exc:
+            last_err = exc
+            if candidate is not None:
+                candidate.close()
+
+    if sock is None:
+        if last_err is not None:
+            raise last_err
+        raise OSError("Could not connect to resolved addresses.")
+
+    connect_ms = int(round((time.monotonic() - connect_start) * 1000))
+    timings["connect_ms"] = (timings.get("connect_ms") or 0) + connect_ms
+    return sock
+
+
 class TimedSyncStream(SyncStream):
     def __init__(self, sock: socket.socket, timings: dict) -> None:
         super().__init__(sock)
@@ -55,6 +142,8 @@ class TimedSyncStream(SyncStream):
         )
         elapsed_ms = int(round((time.monotonic() - start) * 1000))
         self._timings["tls_ms"] = (self._timings.get("tls_ms") or 0) + elapsed_ms
+        if isinstance(stream._sock, ssl.SSLSocket):
+            self._timings["peer_cert"] = stream._sock.getpeercert()
         return TimedSyncStream(stream._sock, self._timings)
 
 
@@ -80,46 +169,15 @@ class TimedSyncBackend(SyncBackend):
     ):
         exc_map = {socket.timeout: ConnectTimeout, socket.error: ConnectError}
         with map_exceptions(exc_map):
-            dns_start = time.monotonic()
-            infos = self._resolver(host, port, 0, socket.SOCK_STREAM)
-            dns_ms = int(round((time.monotonic() - dns_start) * 1000))
-            self._timings["dns_ms"] = (self._timings.get("dns_ms") or 0) + dns_ms
-
-            if not infos:
-                raise socket.gaierror(socket.EAI_NONAME, "No address returned")
-
-            if self._ip_validator is not None:
-                for _, _, _, _, sockaddr in infos:
-                    self._ip_validator(sockaddr[0], host)
-
-            last_err = None
-            sock = None
-            connect_start = time.monotonic()
-            for family, socktype, proto, _, sockaddr in infos:
-                candidate = None
-                try:
-                    candidate = socket.socket(family, socktype, proto)
-                    if timeout is not None:
-                        candidate.settimeout(timeout)
-                    if local_address is not None:
-                        candidate.bind((local_address, 0))
-                    candidate.connect(sockaddr)
-                    sock = candidate
-                    break
-                except OSError as exc:
-                    last_err = exc
-                    if candidate is not None:
-                        candidate.close()
-
-            if sock is None:
-                if last_err is not None:
-                    raise last_err
-                raise OSError("Could not connect to resolved addresses.")
-
-            connect_ms = int(round((time.monotonic() - connect_start) * 1000))
-            self._timings["connect_ms"] = (
-                self._timings.get("connect_ms") or 0
-            ) + connect_ms
+            sock = _open_tcp_socket(
+                host,
+                port,
+                timeout=timeout,
+                timings=self._timings,
+                resolver=self._resolver,
+                ip_validator=self._ip_validator,
+                local_address=local_address,
+            )
             return TimedSyncStream(sock, self._timings)
 
 
@@ -168,6 +226,7 @@ def run_http_check(
         "connect_ms": None,
         "tls_ms": None,
         "ttfb_ms": None,
+        "peer_cert": None,
     }
     request_sent_at = [None]
 
@@ -224,6 +283,8 @@ def run_http_check(
         )
         return (outcome, "") if read_body else outcome
 
+    expires_at, issuer, subject = _parse_peer_cert(timings["peer_cert"])
+
     if status_code != monitor.expected_status_code:
         outcome = CheckOutcome(
             ok=False,
@@ -234,6 +295,9 @@ def run_http_check(
             tls_ms=timings["tls_ms"],
             ttfb_ms=timings["ttfb_ms"],
             cause=cause_for_http_status(status_code, monitor.expected_status_code),
+            ssl_expires_at=expires_at,
+            ssl_issuer=issuer,
+            ssl_subject=subject,
         )
         return (outcome, body_text) if read_body else outcome
 
@@ -246,13 +310,180 @@ def run_http_check(
         tls_ms=timings["tls_ms"],
         ttfb_ms=timings["ttfb_ms"],
         cause="",
+        ssl_expires_at=expires_at,
+        ssl_issuer=issuer,
+        ssl_subject=subject,
     )
     return (outcome, body_text) if read_body else outcome
+
+
+def run_keyword_check(
+    monitor: Monitor,
+    *,
+    verify=True,
+    resolver: Optional[Callable] = None,
+    ip_validator: Optional[Callable] = None,
+) -> CheckOutcome:
+    outcome, body_text = run_http_check(
+        monitor,
+        verify=verify,
+        resolver=resolver,
+        ip_validator=ip_validator,
+        read_body=True,
+    )
+    if not outcome.ok:
+        return outcome
+
+    found = monitor.keyword in body_text
+    if monitor.keyword_should_exist and not found:
+        outcome.ok = False
+        outcome.cause = cause_for_keyword(monitor.keyword, should_exist=True)
+    elif not monitor.keyword_should_exist and found:
+        outcome.ok = False
+        outcome.cause = cause_for_keyword(monitor.keyword, should_exist=False)
+    return outcome
+
+
+def _build_ssl_context(verify=True):
+    if isinstance(verify, ssl.SSLContext):
+        return verify
+    ctx = ssl.create_default_context()
+    if isinstance(verify, str):
+        ctx.load_verify_locations(cafile=verify)
+    elif verify is False:
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+    return ctx
+
+
+def run_ssl_check(
+    monitor: Monitor,
+    *,
+    verify=True,
+    resolver: Optional[Callable] = None,
+    ip_validator: Optional[Callable] = None,
+) -> CheckOutcome:
+    host, port = monitor.parsed_host_port()
+    timings = {"dns_ms": None, "connect_ms": None, "tls_ms": None}
+    timeout = float(monitor.timeout_seconds)
+    start = time.monotonic()
+
+    sock = None
+    sslsock = None
+    try:
+        sock = _open_tcp_socket(
+            host,
+            port,
+            timeout=timeout,
+            timings=timings,
+            resolver=resolver,
+            ip_validator=ip_validator,
+        )
+        ssl_context = _build_ssl_context(verify=verify)
+        tls_start = time.monotonic()
+        sslsock = ssl_context.wrap_socket(sock, server_hostname=host)
+        timings["tls_ms"] = int(round((time.monotonic() - tls_start) * 1000))
+        peer_cert = sslsock.getpeercert()
+        total_ms = int(round((time.monotonic() - start) * 1000))
+    except Exception as exc:
+        total_ms = int(round((time.monotonic() - start) * 1000))
+        return CheckOutcome(
+            ok=False,
+            response_ms=total_ms,
+            dns_ms=timings["dns_ms"],
+            connect_ms=timings["connect_ms"],
+            tls_ms=timings["tls_ms"],
+            cause=cause_for_exception(exc, timeout_seconds=monitor.timeout_seconds),
+        )
+    finally:
+        if sslsock is not None:
+            sslsock.close()
+        elif sock is not None:
+            sock.close()
+
+    expires_at, issuer, subject = _parse_peer_cert(peer_cert)
+    if expires_at is not None and expires_at <= timezone.now():
+        return CheckOutcome(
+            ok=False,
+            response_ms=total_ms,
+            dns_ms=timings["dns_ms"],
+            connect_ms=timings["connect_ms"],
+            tls_ms=timings["tls_ms"],
+            cause="The SSL certificate has expired.",
+            ssl_expires_at=expires_at,
+            ssl_issuer=issuer,
+            ssl_subject=subject,
+        )
+
+    return CheckOutcome(
+        ok=True,
+        response_ms=total_ms,
+        dns_ms=timings["dns_ms"],
+        connect_ms=timings["connect_ms"],
+        tls_ms=timings["tls_ms"],
+        cause="",
+        ssl_expires_at=expires_at,
+        ssl_issuer=issuer,
+        ssl_subject=subject,
+    )
+
+
+def run_tcp_check(
+    monitor: Monitor,
+    *,
+    resolver: Optional[Callable] = None,
+    ip_validator: Optional[Callable] = None,
+) -> CheckOutcome:
+    host, port = monitor.parsed_host_port()
+    timings = {"dns_ms": None, "connect_ms": None}
+    timeout = float(monitor.timeout_seconds)
+    start = time.monotonic()
+
+    sock = None
+    try:
+        sock = _open_tcp_socket(
+            host,
+            port,
+            timeout=timeout,
+            timings=timings,
+            resolver=resolver,
+            ip_validator=ip_validator,
+        )
+        total_ms = int(round((time.monotonic() - start) * 1000))
+    except Exception as exc:
+        total_ms = int(round((time.monotonic() - start) * 1000))
+        return CheckOutcome(
+            ok=False,
+            response_ms=total_ms,
+            dns_ms=timings["dns_ms"],
+            connect_ms=timings["connect_ms"],
+            cause=cause_for_exception(exc, timeout_seconds=monitor.timeout_seconds),
+        )
+    finally:
+        if sock is not None:
+            sock.close()
+
+    return CheckOutcome(
+        ok=True,
+        response_ms=total_ms,
+        dns_ms=timings["dns_ms"],
+        connect_ms=timings["connect_ms"],
+        cause="",
+    )
 
 
 def execute_check(monitor: Monitor, **kwargs) -> CheckOutcome:
     if monitor.monitor_type == Monitor.TYPE_HTTP:
         return run_http_check(monitor, **kwargs)
+    if monitor.monitor_type == Monitor.TYPE_KEYWORD:
+        return run_keyword_check(monitor, **kwargs)
+    if monitor.monitor_type == Monitor.TYPE_SSL:
+        return run_ssl_check(monitor, **kwargs)
+    if monitor.monitor_type == Monitor.TYPE_TCP:
+        tcp_kwargs = {
+            k: v for k, v in kwargs.items() if k in ("resolver", "ip_validator")
+        }
+        return run_tcp_check(monitor, **tcp_kwargs)
     raise NotImplementedError(
         f"Check runner not implemented for type {monitor.monitor_type!r}."
     )
