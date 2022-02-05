@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:24px;background-color:#fafaf9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1c1917;">
+  <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e7e5e4;border-radius:12px;overflow:hidden;">
+    <div style="padding:18px 24px;border-bottom:1px solid #e7e5e4;border-top:3px solid #dc2626;background:#fef2f2;">
+      <p style="margin:0;font-size:13px;font-weight:600;color:#dc2626;text-transform:uppercase;letter-spacing:0.04em;">Monitor Down</p>
+      <h1 style="margin:6px 0 0;font-size:20px;font-weight:600;color:#1c1917;">{{ monitor.name }} is down</h1>
+    </div>
+    <div style="padding:20px 24px;font-size:15px;line-height:1.5;color:#1c1917;">
+      <p style="margin:0 0 12px;"><strong>Cause:</strong> {{ incident.cause|default:"The check failed twice in a row." }}</p>
+      <p style="margin:0 0 8px;color:#57534e;"><strong>Target:</strong> {{ monitor.target }}</p>
+      <p style="margin:0 0 8px;color:#57534e;"><strong>Detected at:</strong> {{ incident.started_at|date:"Y-m-d H:i:s" }} UTC</p>
+      <p style="margin:16px 0 0;font-size:13px;color:#57534e;">Sent by StatusKit for {{ organization.name }}.</p>
+    </div>
+  </div>
+</body>
+</html>

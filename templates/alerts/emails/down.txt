@@ -1,0 +1,8 @@
+{{ monitor.name }} is down.
+
+Organization: {{ organization.name }}
+Target: {{ monitor.target }}
+Cause: {{ incident.cause|default:"The check failed twice in a row." }}
+Detected at: {{ incident.started_at|date:"Y-m-d H:i:s" }} UTC
+
+You are receiving this alert because you belong to {{ organization.name }} on StatusKit.

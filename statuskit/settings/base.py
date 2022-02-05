@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "monitors",
     "checks",
     "incidents",
+    "alerts",
 ]
 
 AUTH_USER_MODEL = "accounts.User"

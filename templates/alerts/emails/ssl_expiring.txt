@@ -1,0 +1,8 @@
+The SSL certificate for {{ monitor.name }} expires in {{ days_left }} day{{ days_left|pluralize }}.
+
+Organization: {{ organization.name }}
+Target: {{ monitor.target }}
+Expires on: {{ monitor.ssl_expires_at|date:"Y-m-d H:i" }} UTC
+Issuer: {{ monitor.ssl_issuer|default:"Unknown" }}
+
+Renew the certificate before it expires to avoid downtime.

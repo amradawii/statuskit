@@ -4,8 +4,10 @@ from celery import shared_task
 from django.db import transaction
 from django.utils import timezone
 
+from alerts.services import get_ssl_warning_threshold
+from alerts.tasks import send_incident_alert_task, send_ssl_expiry_warning_task
 from checks.runners import execute_check, record_check_result
-from incidents.services import apply_check_outcome
+from incidents.services import EVENT_DOWN, EVENT_RECOVERED, apply_check_outcome
 from monitors.models import Monitor
 
 CONFIRMATION_RECHECK_DELAY_SECONDS = 20
@@ -130,6 +132,30 @@ def run_check_for_monitor(
                     countdown=CONFIRMATION_RECHECK_DELAY_SECONDS,
                 )
             )
+
+        if (
+            transition.event in (EVENT_DOWN, EVENT_RECOVERED)
+            and transition.incident is not None
+        ):
+            transaction.on_commit(
+                lambda iid=transition.incident.id, ev=transition.event: (
+                    send_incident_alert_task.delay(iid, ev)
+                )
+            )
+
+        if locked_monitor.ssl_expires_at is not None and locked_monitor.state not in (
+            Monitor.STATE_PAUSED,
+            Monitor.STATE_MAINTENANCE,
+        ):
+            threshold = get_ssl_warning_threshold(
+                locked_monitor.ssl_expires_at, now=checked_at
+            )
+            if threshold is not None:
+                transaction.on_commit(
+                    lambda mid=locked_monitor.id, th=threshold: (
+                        send_ssl_expiry_warning_task.delay(mid, th)
+                    )
+                )
 
     return result.id
 

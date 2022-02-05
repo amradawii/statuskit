@@ -1,0 +1,8 @@
+{{ monitor.name }} has recovered.
+
+Organization: {{ organization.name }}
+Target: {{ monitor.target }}
+Recovered at: {{ incident.resolved_at|date:"Y-m-d H:i:s" }} UTC
+Outage duration: {{ incident.duration_display }}
+
+You are receiving this alert because you belong to {{ organization.name }} on StatusKit.
