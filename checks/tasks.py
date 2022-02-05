@@ -5,6 +5,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from checks.runners import execute_check, record_check_result
+from incidents.services import apply_check_outcome
 from monitors.models import Monitor
 
 CONFIRMATION_RECHECK_DELAY_SECONDS = 20
@@ -86,31 +87,29 @@ def run_check_for_monitor(
             locked_monitor.ssl_issuer = outcome.ssl_issuer[:255]
             locked_monitor.ssl_subject = outcome.ssl_subject[:255]
 
-        queue_confirmation = False
-        if outcome.ok:
-            locked_monitor.consecutive_failures = 0
-        else:
-            locked_monitor.consecutive_failures += 1
-            if (
-                locked_monitor.consecutive_failures == 1
-                and not is_confirmation
-                and locked_monitor.state != Monitor.STATE_DOWN
-            ):
-                queue_confirmation = True
-                min_next = checked_at + timedelta(
-                    seconds=max(
-                        locked_monitor.interval_seconds,
-                        CONFIRMATION_RECHECK_DELAY_SECONDS * 2,
-                    )
+        transition = apply_check_outcome(
+            locked_monitor,
+            outcome,
+            checked_at=checked_at,
+            is_confirmation=is_confirmation,
+        )
+
+        if transition.queue_confirmation:
+            min_next = checked_at + timedelta(
+                seconds=max(
+                    locked_monitor.interval_seconds,
+                    CONFIRMATION_RECHECK_DELAY_SECONDS * 2,
                 )
-                if (
-                    locked_monitor.next_check_at is None
-                    or locked_monitor.next_check_at < min_next
-                ):
-                    locked_monitor.next_check_at = min_next
+            )
+            if (
+                locked_monitor.next_check_at is None
+                or locked_monitor.next_check_at < min_next
+            ):
+                locked_monitor.next_check_at = min_next
 
         locked_monitor.save(
             update_fields=[
+                "state",
                 "last_checked_at",
                 "last_response_ms",
                 "last_cause",
@@ -123,7 +122,7 @@ def run_check_for_monitor(
             ]
         )
 
-        if queue_confirmation:
+        if transition.queue_confirmation:
             transaction.on_commit(
                 lambda mid=locked_monitor.id: _enqueue_check(
                     mid,

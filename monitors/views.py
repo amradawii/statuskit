@@ -4,6 +4,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.decorators import org_login_required
 from accounts.models import get_org_object_or_404
+from incidents.services import pause_monitor, resume_monitor
 from monitors.forms import MonitorForm
 from monitors.models import Monitor
 
@@ -56,10 +57,10 @@ def monitor_edit(request, pk):
 def monitor_toggle_pause(request, pk):
     monitor = get_org_object_or_404(Monitor, request.organization, pk=pk)
     if monitor.is_paused:
-        monitor.resume()
+        resume_monitor(monitor)
         messages.success(request, f'Monitor "{monitor.name}" was resumed.')
     else:
-        monitor.pause()
+        pause_monitor(monitor)
         messages.success(request, f'Monitor "{monitor.name}" was paused.')
     return redirect("monitors:list")
 
