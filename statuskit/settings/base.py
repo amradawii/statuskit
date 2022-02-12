@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+from celery.schedules import crontab
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
@@ -36,6 +38,7 @@ INSTALLED_APPS = [
     "checks",
     "incidents",
     "alerts",
+    "metrics",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -150,6 +153,14 @@ CELERY_BEAT_SCHEDULE = {
     "dispatch-due-monitors": {
         "task": "checks.tasks.dispatch_due_monitors",
         "schedule": 10.0,
+    },
+    "rollup-daily-metrics": {
+        "task": "metrics.tasks.rollup_daily_metrics",
+        "schedule": crontab(hour=0, minute=10),
+    },
+    "enforce-check-retention": {
+        "task": "metrics.tasks.enforce_check_retention",
+        "schedule": crontab(hour=0, minute=30),
     },
 }
 
