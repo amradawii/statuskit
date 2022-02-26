@@ -1,0 +1,96 @@
+{% extends "dashboard_base.html" %}
+{% load statuskit_ui %}
+
+{% block title %}Incidents — {{ current_org.name }} — StatusKit{% endblock %}
+
+{% block dashboard_content %}
+<div>
+  <h1 class="text-[25px] font-semibold leading-tight text-stone-900">Incidents</h1>
+  <p class="mt-0.5 text-[14px] text-stone-600">
+    Automatically opened after two consecutive failed checks and resolved when checks pass again.
+  </p>
+</div>
+
+<section class="mt-6" aria-label="Open incidents">
+  <div class="flex items-center gap-2.5">
+    <h2 class="text-[18px] font-semibold text-stone-900">Open incidents</h2>
+    <span class="rounded-full border border-stone-200 bg-white px-2.5 py-0.5 font-mono text-[13px] leading-none text-stone-600">
+      {{ open_incidents|length }}
+    </span>
+  </div>
+
+  {% if open_incidents %}
+    <div class="mt-3 space-y-3">
+      {% for incident in open_incidents %}
+        <article class="overflow-hidden rounded-xl border border-red-200/80 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-red-100 bg-red-50/45 px-5 py-3">
+            <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+              <span class="text-red-600 shrink-0">{% icon "x-circle" "w-[18px] h-[18px]" %}</span>
+              <h3 class="text-[16px] font-semibold text-stone-900">{{ incident.title }}</h3>
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-2.5 py-0.5 text-[13px] font-medium text-red-700">
+                <span class="h-1.5 w-1.5 rounded-full bg-red-600" aria-hidden="true"></span>
+                <span>{{ incident.get_status_display }}</span>
+              </span>
+            </div>
+          </div>
+          <div class="px-5 py-3.5">
+            {% if incident.cause %}
+              <p class="text-[14px] text-stone-700">{{ incident.cause }}</p>
+            {% endif %}
+            <p class="mt-1.5 font-mono text-[13px] text-stone-500">
+              Started {{ incident.started_at|date:"M j, Y H:i" }} UTC &middot;
+              Ongoing for {{ incident.duration_display }}
+            </p>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-200/90 bg-green-50/40 px-5 py-4">
+      <div class="flex items-center gap-3">
+        <span class="text-green-600">{% icon "check-circle" "w-5 h-5" %}</span>
+        <div>
+          <p class="text-[15px] font-semibold text-stone-900">No open incidents</p>
+          <p class="text-[13px] text-stone-600">All monitored services are currently healthy.</p>
+        </div>
+      </div>
+      <span class="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-white px-2.5 py-0.5 text-[13px] font-medium text-green-700">
+        <span class="h-1.5 w-1.5 rounded-full bg-green-600" aria-hidden="true"></span>
+        <span>Operational</span>
+      </span>
+    </div>
+  {% endif %}
+</section>
+
+<section class="mt-7" aria-label="Resolved incidents">
+  <h2 class="text-[18px] font-semibold text-stone-900">Recent resolved incidents</h2>
+
+  <div class="mt-3 sk-card overflow-hidden">
+    {% if resolved_incidents %}
+      <div class="divide-y divide-stone-200">
+        {% for incident in resolved_incidents %}
+          <div class="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-start gap-3 min-w-0">
+              <div class="mt-0.5 text-green-600 shrink-0">
+                {% icon "check-circle" "w-[18px] h-[18px]" %}
+              </div>
+              <div class="min-w-0">
+                <p class="text-[15px] font-semibold text-stone-900">{{ incident.title }}</p>
+                {% if incident.cause %}
+                  <p class="mt-0.5 text-[14px] text-stone-600">{{ incident.cause }}</p>
+                {% endif %}
+              </div>
+            </div>
+            <div class="text-[13px] text-stone-500 sm:text-right shrink-0">
+              <p class="font-mono font-medium text-stone-800">Duration: {{ incident.duration_display }}</p>
+              <p>Resolved {{ incident.resolved_at|date:"M j, Y H:i" }} UTC</p>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="p-5 text-[14px] text-stone-600">No past incidents recorded yet.</div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

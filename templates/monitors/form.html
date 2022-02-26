@@ -1,16 +1,28 @@
-{% extends "base.html" %}
+{% extends "dashboard_base.html" %}
+{% load statuskit_ui %}
 
-{% block title %}{% if is_edit %}Edit monitor{% else %}New monitor{% endif %} — StatusKit{% endblock %}
+{% block title %}{% if is_edit %}Edit {{ monitor.name }}{% else %}New monitor{% endif %} — StatusKit{% endblock %}
 
-{% block content %}
-<div class="max-w-2xl mx-auto px-6 py-10">
-  <div class="bg-white border border-stone-200 rounded-xl shadow-sm p-8">
-    <h1 class="text-2xl font-semibold text-stone-900">
+{% block dashboard_content %}
+<div class="mx-auto max-w-3xl">
+  <a
+    href="{% url 'monitors:list' %}"
+    class="inline-flex items-center gap-2 text-[14px] font-medium text-stone-600 transition-colors duration-150 hover:text-violet-700"
+  >
+    {% icon "arrow-left" "w-[18px] h-[18px]" %}
+    <span>Back to monitors</span>
+  </a>
+
+  <div class="mt-4 sk-card p-6 sm:p-8">
+    <h1 class="text-[28px] font-semibold leading-tight text-stone-900">
       {% if is_edit %}Edit {{ monitor.name }}{% else %}Create monitor{% endif %}
     </h1>
+    <p class="mt-1 text-[15px] text-stone-600">
+      Configure what to check, how often to check it, and what counts as healthy.
+    </p>
 
     {% if form.non_field_errors %}
-      <div class="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      <div class="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-[14px] text-red-700">
         {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
       </div>
     {% endif %}
@@ -21,40 +33,48 @@
       {% for field in form %}
         <div>
           {% if field.field.widget.input_type == "checkbox" %}
-            <label class="inline-flex items-center gap-2.5 text-sm font-medium text-stone-900">
+            <label class="inline-flex items-center gap-3 text-[15px] font-medium text-stone-900">
               {{ field }}
               <span>{{ field.label }}</span>
             </label>
           {% else %}
-            <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-stone-900">
+            <label for="{{ field.id_for_label }}" class="block text-[14px] font-medium text-stone-900">
               {{ field.label }}
             </label>
             <div class="mt-1.5">{{ field }}</div>
           {% endif %}
           {% if field.help_text %}
-            <p class="mt-1 text-sm text-stone-600">{{ field.help_text }}</p>
+            <p class="mt-1.5 text-[13px] text-stone-600">{{ field.help_text }}</p>
           {% endif %}
           {% for error in field.errors %}
-            <p class="mt-1 text-sm text-red-600">{{ error }}</p>
+            <p class="mt-1.5 text-[13px] text-red-600">{{ error }}</p>
           {% endfor %}
         </div>
       {% endfor %}
 
-      <div class="pt-2 flex items-center gap-3">
-        <button
-          type="submit"
-          class="h-11 rounded-lg bg-violet-700 px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-violet-800"
-        >
+      <div class="pt-3 flex flex-wrap items-center gap-3">
+        <button type="submit" class="sk-btn-primary">
           {% if is_edit %}Save changes{% else %}Create monitor{% endif %}
         </button>
-        <a
-          href="{% url 'monitors:list' %}"
-          class="inline-flex items-center h-11 rounded-lg border border-stone-200 bg-white px-4 text-sm font-medium text-stone-700 hover:bg-stone-50"
-        >
-          Cancel
-        </a>
+        <a href="{% url 'monitors:list' %}" class="sk-btn-secondary">Cancel</a>
       </div>
     </form>
+
+    {% if is_edit %}
+      <div class="mt-8 border-t border-stone-200 pt-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p class="text-[15px] font-medium text-stone-900">Delete monitor</p>
+          <p class="text-[13px] text-stone-600">Removes this monitor and all its check history.</p>
+        </div>
+        <form method="post" action="{% url 'monitors:delete' monitor.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="sk-btn-danger">
+            {% icon "trash" "w-[18px] h-[18px]" %}
+            <span>Delete monitor</span>
+          </button>
+        </form>
+      </div>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

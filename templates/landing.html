@@ -1,0 +1,793 @@
+{% extends "base.html" %}
+{% load static statuskit_ui %}
+
+{% block title %}StatusKit — Uptime Monitoring and Public Status Pages{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-stone-50 text-stone-900">
+  {# Top Navigation (light only, non-sticky) #}
+  <header class="border-b border-stone-200 bg-white">
+    <div class="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+      <a href="{% url 'home' %}" class="inline-flex items-center gap-2.5 shrink-0">
+        {% statuskit_logo "w-8 h-8" %}
+        <span class="text-[18px] font-semibold tracking-tight text-stone-900">StatusKit</span>
+      </a>
+
+      <nav class="hidden items-center gap-7 text-[15px] text-stone-600 md:flex" aria-label="Landing navigation">
+        <a href="#features" class="transition-colors duration-150 hover:text-stone-900">Features</a>
+        <a href="#how-it-works" class="transition-colors duration-150 hover:text-stone-900">How it works</a>
+        <a href="#status-pages" class="transition-colors duration-150 hover:text-stone-900">Status pages</a>
+        <a href="#foundations" class="transition-colors duration-150 hover:text-stone-900">Architecture</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <a href="{% url 'accounts:login' %}" class="sk-btn-secondary">Sign in</a>
+        <a href="{% url 'accounts:signup' %}" class="sk-btn-primary">
+          <span>Get started</span>
+          <span class="sk-arrow-icon">{% icon "arrow-right" "w-[17px] h-[17px]" %}</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  {# Hero Section #}
+  <section class="sk-dot-canvas border-b border-stone-200">
+    <div class="mx-auto max-w-[1200px] px-4 pt-14 pb-16 sm:px-6 sm:pt-20 sm:pb-24 lg:px-8">
+      <div class="mx-auto max-w-3xl text-center">
+        {# Precision dual-segment eyebrow badge #}
+        <div class="sk-fade-up inline-flex items-center rounded-full border border-stone-200 bg-white p-1 pr-3.5 shadow-[0_1px_2px_rgba(28,25,23,0.06)]">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-stone-900 px-2.5 py-0.5 text-[13px] font-medium text-white">
+            <span class="relative flex h-2 w-2">
+              <span class="sk-ping-ring absolute inline-flex h-full w-full rounded-full bg-green-400"></span>
+              <span class="relative inline-flex h-2 w-2 rounded-full bg-green-400"></span>
+            </span>
+            <span>Live</span>
+          </span>
+          <span class="ml-2.5 text-[13px] font-medium text-stone-800">Uptime monitoring &amp; status pages</span>
+          <span class="ml-2.5 hidden h-3.5 w-px bg-stone-200 sm:inline-block" aria-hidden="true"></span>
+          <span class="ml-2.5 hidden font-mono text-[13px] text-stone-500 sm:inline">60s checks</span>
+        </div>
+
+        <h1 class="sk-fade-up sk-delay-1 mt-6 text-[36px] font-semibold tracking-tight leading-[1.1] text-stone-900 sm:text-[52px]">
+          Know when something breaks.<br class="hidden sm:inline">
+          Tell customers before they ask.
+        </h1>
+
+        <p class="sk-fade-up sk-delay-2 mx-auto mt-5 max-w-2xl text-[17px] leading-relaxed text-stone-600 sm:text-[18px]">
+          StatusKit checks your websites, APIs, SSL certificates and TCP ports every minute, confirms outages before paging your team, and keeps customers informed with a clean public status page.
+        </p>
+
+        <div class="sk-fade-up sk-delay-3 mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <a href="{% url 'accounts:signup' %}" class="sk-btn-primary h-12 px-6 text-[16px] w-full sm:w-auto">
+            <span>Create your team account</span>
+            <span class="sk-arrow-icon">{% icon "arrow-right" "w-[18px] h-[18px]" %}</span>
+          </a>
+          <a href="#how-it-works" class="sk-btn-secondary h-12 px-6 text-[15px] w-full sm:w-auto">
+            <span>See how checks work</span>
+          </a>
+        </div>
+
+        <div class="sk-fade-up sk-delay-3 mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-[14px] text-stone-600">
+          <span class="inline-flex items-center gap-2">
+            <span class="text-green-600">{% icon "check-circle" "w-[17px] h-[17px]" %}</span>
+            <span>2-check failure confirmation</span>
+          </span>
+          <span class="inline-flex items-center gap-2">
+            <span class="text-violet-700">{% icon "clock" "w-[17px] h-[17px]" %}</span>
+            <span>Time-based 90-day uptime</span>
+          </span>
+          <span class="inline-flex items-center gap-2">
+            <span class="text-stone-700">{% icon "lock" "w-[17px] h-[17px]" %}</span>
+            <span>Self-hosted with Docker</span>
+          </span>
+        </div>
+      </div>
+
+      {# Animated Live Product Preview Stage (double-bezel light architectural frame, zero top bar) #}
+      <div class="sk-fade-up sk-delay-4 mx-auto mt-12 max-w-[1060px]">
+        <div class="rounded-2xl border border-stone-200/90 bg-white/80 p-1.5 shadow-[0_20px_50px_-28px_rgba(28,25,23,0.22)]">
+          <div class="rounded-xl border border-stone-200 bg-white overflow-hidden">
+            {# Window Chrome Bar #}
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-stone-50/90 px-5 py-3">
+              <div class="flex items-center gap-2">
+                <span class="h-2.5 w-2.5 rounded-full bg-stone-300" aria-hidden="true"></span>
+                <span class="h-2.5 w-2.5 rounded-full bg-stone-300" aria-hidden="true"></span>
+                <span class="h-2.5 w-2.5 rounded-full bg-stone-300" aria-hidden="true"></span>
+                <span class="ml-2 text-[13px] font-medium text-stone-600">Northwind Store &mdash; Live Monitors</span>
+              </div>
+              <div class="inline-flex items-center gap-2 font-mono text-[13px] font-medium text-stone-700">
+                <span class="sk-checking-pulse h-2 w-2 rounded-full bg-green-600" aria-hidden="true"></span>
+                <span>Checking every 60s &middot; 99.98% uptime (30d)</span>
+              </div>
+            </div>
+
+            {# Split Dashboard + Status Preview #}
+            <div class="grid grid-cols-1 divide-y divide-stone-200 lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+              {# Left: Live Monitors List with Drawing Sparklines #}
+              <div class="p-5 sm:p-6 lg:col-span-7">
+                <div class="flex items-center justify-between">
+                  <p class="text-[15px] font-semibold text-stone-900">Monitored services</p>
+                  <span class="font-mono text-[13px] text-stone-500">4 up &middot; 0 down</span>
+                </div>
+
+                <div class="mt-4 divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+                  {# Row 1 #}
+                  <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <span class="text-green-600">{% icon "check-circle" "w-[18px] h-[18px]" %}</span>
+                      <div class="min-w-0">
+                        <p class="text-[15px] font-medium text-stone-900">Storefront</p>
+                        <p class="text-[13px] text-stone-600 inline-flex items-center gap-1.5">
+                          {% icon "globe" "w-[14px] h-[14px]" %}
+                          <span>HTTP 200 &middot; 138 ms</span>
+                        </p>
+                      </div>
+                    </div>
+                    <svg width="116" height="28" viewBox="0 0 116 28" class="shrink-0" role="img" aria-label="Storefront response sparkline">
+                      <polyline
+                        class="sk-draw-line"
+                        fill="none"
+                        stroke="#6d28d9"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        points="2,18 14,15 26,17 38,11 50,14 62,9 74,15 86,12 98,14 114,10"
+                      />
+                    </svg>
+                  </div>
+
+                  {# Row 2 #}
+                  <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <span class="text-green-600">{% icon "check-circle" "w-[18px] h-[18px]" %}</span>
+                      <div class="min-w-0">
+                        <p class="text-[15px] font-medium text-stone-900">Checkout API</p>
+                        <p class="text-[13px] text-stone-600 inline-flex items-center gap-1.5">
+                          {% icon "file-search" "w-[14px] h-[14px]" %}
+                          <span>Keyword match &middot; 94 ms</span>
+                        </p>
+                      </div>
+                    </div>
+                    <svg width="116" height="28" viewBox="0 0 116 28" class="shrink-0" role="img" aria-label="Checkout API response sparkline">
+                      <polyline
+                        class="sk-draw-line"
+                        fill="none"
+                        stroke="#6d28d9"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        points="2,14 14,16 26,12 38,14 50,8 62,15 74,13 86,17 98,11 114,13"
+                      />
+                    </svg>
+                  </div>
+
+                  {# Row 3 #}
+                  <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <span class="text-yellow-600">{% icon "alert-triangle" "w-[18px] h-[18px]" %}</span>
+                      <div class="min-w-0">
+                        <p class="text-[15px] font-medium text-stone-900">Customer Portal SSL</p>
+                        <p class="text-[13px] text-yellow-700 inline-flex items-center gap-1.5">
+                          {% icon "shield" "w-[14px] h-[14px]" %}
+                          <span>Expires in 11 days &middot; warning sent</span>
+                        </p>
+                      </div>
+                    </div>
+                    <svg width="116" height="28" viewBox="0 0 116 28" class="shrink-0" role="img" aria-label="Customer Portal SSL response sparkline">
+                      <polyline
+                        class="sk-draw-line"
+                        fill="none"
+                        stroke="#ca8a04"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        points="2,15 14,14 26,15 38,13 50,14 62,13 74,15 86,14 98,13 114,14"
+                      />
+                    </svg>
+                  </div>
+
+                  {# Row 4 #}
+                  <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <span class="text-green-600">{% icon "check-circle" "w-[18px] h-[18px]" %}</span>
+                      <div class="min-w-0">
+                        <p class="text-[15px] font-medium text-stone-900">Primary Database</p>
+                        <p class="text-[13px] text-stone-600 inline-flex items-center gap-1.5">
+                          {% icon "plug" "w-[14px] h-[14px]" %}
+                          <span>TCP port 5432 &middot; 18 ms</span>
+                        </p>
+                      </div>
+                    </div>
+                    <svg width="116" height="28" viewBox="0 0 116 28" class="shrink-0" role="img" aria-label="Database TCP sparkline">
+                      <polyline
+                        class="sk-draw-line"
+                        fill="none"
+                        stroke="#6d28d9"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        points="2,16 14,16 26,14 38,15 50,16 62,15 74,14 86,15 98,16 114,15"
+                      />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              {# Right: Public Status Page Preview #}
+              <div class="bg-stone-50/70 p-5 sm:p-6 lg:col-span-5 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between">
+                    <p class="text-[15px] font-semibold text-stone-900">Public status page</p>
+                    <span class="rounded-full border border-stone-200 bg-white px-2.5 py-0.5 font-mono text-[13px] text-stone-600">/s/northwind</span>
+                  </div>
+
+                  <div class="mt-4 sk-card px-4 py-3.5 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                      <span class="text-green-600">{% icon "check-circle" "w-5 h-5" %}</span>
+                      <span class="text-[15px] font-semibold text-stone-900">All systems operational</span>
+                    </div>
+                    <span class="rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 font-mono text-[13px] font-medium text-green-700">100%</span>
+                  </div>
+
+                  <div class="mt-3 sk-card p-4 space-y-4">
+                    <div>
+                      <div class="flex items-center justify-between text-[13px]">
+                        <span class="font-medium text-stone-900">Storefront</span>
+                        <span class="font-mono font-medium text-green-700">99.98%</span>
+                      </div>
+                      <svg viewBox="0 0 600 26" class="mt-1.5 h-6 w-full block" preserveAspectRatio="none" role="img" aria-label="Storefront uptime bars preview">
+                        {% for bar in preview_storefront_bars %}
+                          <rect
+                            class="sk-bar-grow"
+                            style="--bar-delay: {{ bar.delay }};"
+                            x="{{ bar.x }}"
+                            y="1"
+                            width="7"
+                            height="24"
+                            rx="2"
+                            fill="{{ bar.color }}"
+                          >
+                            <title>{{ bar.tooltip }}</title>
+                          </rect>
+                        {% endfor %}
+                      </svg>
+                    </div>
+
+                    <div>
+                      <div class="flex items-center justify-between text-[13px]">
+                        <span class="font-medium text-stone-900">Checkout API</span>
+                        <span class="font-mono font-medium text-green-700">99.95%</span>
+                      </div>
+                      <svg viewBox="0 0 600 26" class="mt-1.5 h-6 w-full block" preserveAspectRatio="none" role="img" aria-label="Checkout API uptime bars preview">
+                        {% for bar in preview_api_bars %}
+                          <rect
+                            class="sk-bar-grow"
+                            style="--bar-delay: {{ bar.delay }};"
+                            x="{{ bar.x }}"
+                            y="1"
+                            width="7"
+                            height="24"
+                            rx="2"
+                            fill="{{ bar.color }}"
+                          >
+                            <title>{{ bar.tooltip }}</title>
+                          </rect>
+                        {% endfor %}
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mt-4 rounded-xl border border-stone-200 bg-white px-4 py-3 flex items-center justify-between text-[13px]">
+                  <span class="inline-flex items-center gap-2 text-stone-700">
+                    <span class="text-violet-700">{% icon "bell" "w-[16px] h-[16px]" %}</span>
+                    <span>Double opt-in subscriber updates</span>
+                  </span>
+                  <span class="font-mono font-medium text-violet-700">Active</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# Features Section: 4 Monitor Types + Diagnostic Translator #}
+  <section id="features" class="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+    <div class="max-w-2xl sk-reveal">
+      <p class="font-mono text-[13px] font-medium uppercase tracking-wider text-violet-700">Everything you need to watch</p>
+      <h2 class="mt-2 text-[28px] font-semibold leading-tight text-stone-900 sm:text-[34px]">
+        Four check types with plain-English answers
+      </h2>
+      <p class="mt-3 text-[16px] text-stone-600">
+        Every check records DNS, TCP connect, TLS handshake and time-to-first-byte timings and turns cryptic network failures into clear explanations.
+      </p>
+    </div>
+
+    <div class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <article class="sk-card-interactive flex flex-col justify-between p-6 sk-reveal">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-violet-700">{% icon "globe" "w-5 h-5" %}</span>
+            <span class="rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 font-mono text-[13px] text-stone-600">HTTP/S</span>
+          </div>
+          <h3 class="mt-5 text-[18px] font-semibold text-stone-900">HTTP &amp; HTTPS</h3>
+          <p class="mt-2 text-[15px] leading-relaxed text-stone-600">
+            Verify expected status codes, strict timeouts and redirect loops across websites and REST APIs.
+          </p>
+        </div>
+        <div class="mt-6 flex items-center justify-between border-t border-stone-100 pt-3.5 font-mono text-[13px]">
+          <span class="text-stone-500">DNS &middot; TLS &middot; TTFB</span>
+          <span class="font-medium text-green-700">138 ms</span>
+        </div>
+      </article>
+
+      <article class="sk-card-interactive flex flex-col justify-between p-6 sk-reveal">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-violet-700">{% icon "file-search" "w-5 h-5" %}</span>
+            <span class="rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 font-mono text-[13px] text-stone-600">BODY</span>
+          </div>
+          <h3 class="mt-5 text-[18px] font-semibold text-stone-900">Keyword checks</h3>
+          <p class="mt-2 text-[15px] leading-relaxed text-stone-600">
+            Confirm expected page text is present — or catch unexpected error banners returning HTTP 200.
+          </p>
+        </div>
+        <div class="mt-6 flex items-center justify-between border-t border-stone-100 pt-3.5 font-mono text-[13px]">
+          <span class="text-stone-500">match "ready"</span>
+          <span class="font-medium text-green-700">200 OK</span>
+        </div>
+      </article>
+
+      <article class="sk-card-interactive flex flex-col justify-between p-6 sk-reveal">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-yellow-600">{% icon "shield" "w-5 h-5" %}</span>
+            <span class="rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 font-mono text-[13px] text-stone-600">TLS 1.3</span>
+          </div>
+          <h3 class="mt-5 text-[18px] font-semibold text-stone-900">SSL certificates</h3>
+          <p class="mt-2 text-[15px] leading-relaxed text-stone-600">
+            Catch expired, untrusted or wrong-host certificates and send renewal warnings at 14, 7 and 1 days left.
+          </p>
+        </div>
+        <div class="mt-6 flex items-center justify-between border-t border-stone-100 pt-3.5 font-mono text-[13px]">
+          <span class="text-stone-500">Alerts</span>
+          <span class="font-medium text-yellow-700">14d &middot; 7d &middot; 1d</span>
+        </div>
+      </article>
+
+      <article class="sk-card-interactive flex flex-col justify-between p-6 sk-reveal">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-green-600">{% icon "plug" "w-5 h-5" %}</span>
+            <span class="rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 font-mono text-[13px] text-stone-600">SOCKET</span>
+          </div>
+          <h3 class="mt-5 text-[18px] font-semibold text-stone-900">TCP ports</h3>
+          <p class="mt-2 text-[15px] leading-relaxed text-stone-600">
+            Monitor databases, Redis queues, SMTP servers and internal services over direct TCP sockets.
+          </p>
+        </div>
+        <div class="mt-6 flex items-center justify-between border-t border-stone-100 pt-3.5 font-mono text-[13px]">
+          <span class="text-stone-500">port 5432</span>
+          <span class="font-medium text-green-700">18 ms</span>
+        </div>
+      </article>
+    </div>
+
+    {# Paired Diagnostic Translator Table (zero top stripe) #}
+    <div class="mt-8 sk-card overflow-hidden sk-reveal">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-stone-50/80 px-6 py-3.5">
+        <span class="text-[14px] font-semibold text-stone-900">Diagnostic translator</span>
+        <span class="font-mono text-[13px] text-stone-500">Raw network exceptions &rarr; plain-English causes</span>
+      </div>
+
+      <div class="divide-y divide-stone-200">
+        <div class="grid grid-cols-1 items-center gap-3 px-6 py-4 md:grid-cols-12">
+          <div class="md:col-span-5">
+            <p class="font-mono text-[13px] text-stone-500 line-through decoration-stone-300">httpx.ReadTimeout: timed out</p>
+          </div>
+          <div class="hidden justify-center text-stone-400 md:col-span-1 md:flex" aria-hidden="true">
+            {% icon "arrow-right" "w-4 h-4" %}
+          </div>
+          <div class="flex items-center justify-between gap-3 md:col-span-6">
+            <span class="inline-flex items-center gap-2.5 text-[15px] font-medium text-stone-900">
+              <span class="text-red-600">{% icon "x-circle" "w-[17px] h-[17px]" %}</span>
+              <span>The server did not answer within 10 s.</span>
+            </span>
+            <span class="hidden rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 font-mono text-[13px] text-stone-600 sm:inline">TIMEOUT</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 items-center gap-3 px-6 py-4 md:grid-cols-12">
+          <div class="md:col-span-5">
+            <p class="font-mono text-[13px] text-stone-500 line-through decoration-stone-300">SSLCertVerificationError: certificate verify failed</p>
+          </div>
+          <div class="hidden justify-center text-stone-400 md:col-span-1 md:flex" aria-hidden="true">
+            {% icon "arrow-right" "w-4 h-4" %}
+          </div>
+          <div class="flex items-center justify-between gap-3 md:col-span-6">
+            <span class="inline-flex items-center gap-2.5 text-[15px] font-medium text-stone-900">
+              <span class="text-red-600">{% icon "x-circle" "w-[17px] h-[17px]" %}</span>
+              <span>The SSL certificate has expired.</span>
+            </span>
+            <span class="hidden rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 font-mono text-[13px] text-stone-600 sm:inline">TLS</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 items-center gap-3 px-6 py-4 md:grid-cols-12">
+          <div class="md:col-span-5">
+            <p class="font-mono text-[13px] text-stone-500 line-through decoration-stone-300">socket.gaierror: [Errno -2] Name or service not known</p>
+          </div>
+          <div class="hidden justify-center text-stone-400 md:col-span-1 md:flex" aria-hidden="true">
+            {% icon "arrow-right" "w-4 h-4" %}
+          </div>
+          <div class="flex items-center justify-between gap-3 md:col-span-6">
+            <span class="inline-flex items-center gap-2.5 text-[15px] font-medium text-stone-900">
+              <span class="text-red-600">{% icon "x-circle" "w-[17px] h-[17px]" %}</span>
+              <span>Could not look up the domain name (DNS failure).</span>
+            </span>
+            <span class="hidden rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 font-mono text-[13px] text-stone-600 sm:inline">DNS</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# How It Works: WebGL Technical Telemetry Pipeline + Interactive Steps #}
+  <section id="how-it-works" class="border-y border-stone-200 bg-white">
+    <div class="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between sk-reveal">
+        <div class="max-w-2xl">
+          <p class="font-mono text-[13px] font-medium uppercase tracking-wider text-violet-700">No false alarms</p>
+          <h2 class="mt-2 text-[28px] font-semibold leading-tight text-stone-900 sm:text-[34px]">
+            Every outage is confirmed before anyone gets paged
+          </h2>
+          <p class="mt-3 text-[16px] text-stone-600">
+            A single packet drop never wakes up your team. StatusKit confirms failures in 20 seconds and sends exactly one alert per state change.
+          </p>
+        </div>
+      </div>
+
+      {# Interactive WebGL Technical Telemetry Visualizer #}
+      <div id="sk-telemetry-stage" class="mt-10 sk-card overflow-hidden sk-reveal">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-stone-50/90 px-5 py-3">
+          <div class="flex flex-wrap items-center gap-3 min-w-0">
+            <span class="inline-flex items-center gap-2 font-mono text-[13px] font-medium text-stone-800">
+              <span class="sk-checking-pulse h-2 w-2 rounded-full bg-violet-700" aria-hidden="true"></span>
+              <span>CONFIRMATION PIPELINE</span>
+            </span>
+            <span class="hidden h-3.5 w-px bg-stone-300 sm:inline-block" aria-hidden="true"></span>
+            <span id="sk-telemetry-status" class="text-[13px] text-stone-600 truncate">
+              STEP 02 &middot; 2nd failure confirmed — incident opened, 1 team alert sent
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0" role="group" aria-label="Telemetry simulation scenario">
+            <button
+              type="button"
+              data-telemetry-mode="outage"
+              aria-pressed="true"
+              class="rounded-lg border border-stone-900 bg-stone-900 px-3 py-1.5 text-[13px] font-medium text-white transition-colors duration-150"
+            >
+              Real outage (1 alert)
+            </button>
+            <button
+              type="button"
+              data-telemetry-mode="glitch"
+              aria-pressed="false"
+              class="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-[13px] font-medium text-stone-700 transition-colors duration-150 hover:border-stone-300"
+            >
+              Single drop (0 alerts)
+            </button>
+          </div>
+        </div>
+
+        <div class="relative h-[265px] w-full bg-white sm:h-[295px]">
+          <canvas
+            id="sk-telemetry-webgl"
+            class="absolute inset-0 h-full w-full block"
+            aria-hidden="true"
+          ></canvas>
+          <canvas
+            id="sk-telemetry-hud"
+            class="absolute inset-0 h-full w-full block"
+            role="img"
+            aria-label="Live technical confirmation pipeline showing 1st failure re-check, 2nd failure confirmation, and automatic recovery"
+          ></canvas>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 bg-stone-50/60 px-5 py-2.5 text-[13px]">
+          <span class="text-stone-500">Click any step below to inspect its confirmation state.</span>
+          <span id="sk-telemetry-latency" class="font-mono font-medium text-red-600">DOWN &middot; deduplicated alert</span>
+        </div>
+      </div>
+
+      {# Interactive Step Cards (zero top stripes, synced with WebGL canvas) #}
+      <div class="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
+        <button
+          type="button"
+          data-telemetry-step="1"
+          aria-pressed="false"
+          class="sk-step-card flex flex-col justify-between p-6 sk-reveal"
+        >
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="rounded-md border border-stone-200 bg-stone-50 px-2.5 py-0.5 font-mono text-[13px] font-medium text-stone-700">01 &middot; RE-CHECK</span>
+              <span class="text-yellow-600">{% icon "alert-triangle" "w-5 h-5" %}</span>
+            </div>
+            <h3 class="mt-4 text-[18px] font-semibold text-stone-900">First failure triggers re-check</h3>
+            <p class="mt-2 text-[15px] leading-relaxed text-stone-600">
+              When a check fails, StatusKit stays quiet and schedules an immediate confirmation check 20 seconds later.
+            </p>
+          </div>
+          <div class="mt-5 flex items-center justify-between border-t border-stone-100 pt-3.5 font-mono text-[13px]">
+            <span class="text-stone-500">Alerts held</span>
+            <span class="font-medium text-yellow-700">+20s verify</span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          data-telemetry-step="2"
+          aria-pressed="true"
+          class="sk-step-card sk-step-active flex flex-col justify-between p-6 sk-reveal"
+        >
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="rounded-md border border-stone-200 bg-stone-50 px-2.5 py-0.5 font-mono text-[13px] font-medium text-stone-700">02 &middot; CONFIRM</span>
+              <span class="text-red-600">{% icon "x-circle" "w-5 h-5" %}</span>
+            </div>
+            <h3 class="mt-4 text-[18px] font-semibold text-stone-900">Confirmed incident &amp; one alert</h3>
+            <p class="mt-2 text-[15px] leading-relaxed text-stone-600">
+              Only a second consecutive failure marks the monitor down, opens an incident, and emails your team and subscribers once.
+            </p>
+          </div>
+          <div class="mt-5 flex items-center justify-between border-t border-stone-100 pt-3.5 font-mono text-[13px]">
+            <span class="text-stone-500">Deduplicated</span>
+            <span class="font-medium text-red-600">1 email sent</span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          data-telemetry-step="3"
+          aria-pressed="false"
+          class="sk-step-card flex flex-col justify-between p-6 sk-reveal"
+        >
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="rounded-md border border-stone-200 bg-stone-50 px-2.5 py-0.5 font-mono text-[13px] font-medium text-stone-700">03 &middot; RECOVER</span>
+              <span class="text-green-600">{% icon "check-circle" "w-5 h-5" %}</span>
+            </div>
+            <h3 class="mt-4 text-[18px] font-semibold text-stone-900">Auto-resolved with duration</h3>
+            <p class="mt-2 text-[15px] leading-relaxed text-stone-600">
+              As soon as checks pass again, the incident resolves automatically with exact outage duration and one recovery email.
+            </p>
+          </div>
+          <div class="mt-5 flex items-center justify-between border-t border-stone-100 pt-3.5 font-mono text-[13px]">
+            <span class="text-stone-500">Auto-closed</span>
+            <span class="font-medium text-green-700">Duration logged</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  {# Public Status Pages Showcase #}
+  <section id="status-pages" class="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+    <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+      <div class="lg:col-span-5 sk-reveal">
+        <p class="font-mono text-[13px] font-medium uppercase tracking-wider text-violet-700">Customer-ready transparency</p>
+        <h2 class="mt-2 text-[28px] font-semibold leading-tight text-stone-900 sm:text-[34px]">
+          A public status page that answers support before tickets arrive
+        </h2>
+        <p class="mt-3 text-[16px] leading-relaxed text-stone-600">
+          Pick which monitors are public, group them clearly, upload your logo, and share <code class="rounded bg-stone-200/70 px-1.5 py-0.5 text-[14px] text-stone-900">/s/your-team/</code>. Private monitors and internal incidents stay hidden.
+        </p>
+
+        <ul class="mt-6 space-y-3.5 text-[15px] text-stone-700">
+          <li class="flex items-start gap-3">
+            <span class="mt-0.5 text-green-600">{% icon "check-circle" "w-[18px] h-[18px]" %}</span>
+            <span>90-day uptime bars backed by permanent daily rollups</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="mt-0.5 text-violet-700">{% icon "activity" "w-[18px] h-[18px]" %}</span>
+            <span>Incident timelines: Investigating &rarr; Identified &rarr; Monitoring &rarr; Resolved</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="mt-0.5 text-blue-600">{% icon "wrench" "w-[18px] h-[18px]" %}</span>
+            <span>Scheduled maintenance windows suppress alerts and exclude uptime</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="mt-0.5 text-violet-700">{% icon "mail" "w-[18px] h-[18px]" %}</span>
+            <span>Double opt-in email subscriptions with tamper-proof signed tokens</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="lg:col-span-7 space-y-4 sk-reveal">
+        {# Maintenance preview card — zero top stripe, crisp structured header & metadata footer #}
+        <div class="sk-card overflow-hidden">
+          <div class="border-b border-stone-200 bg-stone-50/80 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="text-blue-600">{% icon "wrench" "w-[18px] h-[18px]" %}</span>
+              <span class="text-[15px] font-semibold text-stone-900">Scheduled maintenance: PostgreSQL upgrade</span>
+            </div>
+            <span class="rounded-full border border-blue-200 bg-blue-50 px-3 py-0.5 text-[13px] font-medium text-blue-700">Scheduled</span>
+          </div>
+          <div class="px-5 py-4">
+            <p class="text-[14px] leading-relaxed text-stone-600">
+              Excluded from uptime calculations automatically. Team alerts stay quiet during the window.
+            </p>
+            <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3 font-mono text-[13px] text-stone-500">
+              <span>Apr 25, 20:15 &ndash; 21:15 UTC</span>
+              <span class="text-blue-700">Alerts suppressed</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sk-card overflow-hidden">
+          <div class="border-b border-stone-200 bg-stone-50/80 px-5 py-3 flex items-center justify-between text-[14px]">
+            <span class="font-semibold text-stone-900">Core Infrastructure &middot; 90-day uptime</span>
+            <span class="font-mono text-[13px] text-stone-500">DailyRollup</span>
+          </div>
+          <div class="p-5">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-2 text-[15px] font-medium text-stone-900">
+                <span class="text-green-600">{% icon "check-circle" "w-[18px] h-[18px]" %}</span>
+                <span>Customer Portal TLS</span>
+              </span>
+              <span class="font-mono text-[14px] font-medium text-green-700">100% uptime</span>
+            </div>
+            <svg viewBox="0 0 600 28" class="mt-3 h-7 w-full block" preserveAspectRatio="none" role="img" aria-label="Customer Portal 90-day uptime bars">
+              {% for bar in preview_ssl_bars %}
+                <rect
+                  class="sk-bar-grow"
+                  style="--bar-delay: {{ bar.delay }};"
+                  x="{{ bar.x }}"
+                  y="1"
+                  width="7"
+                  height="26"
+                  rx="2"
+                  fill="{{ bar.color }}"
+                >
+                  <title>{{ bar.tooltip }}</title>
+                </rect>
+              {% endfor %}
+            </svg>
+            <div class="mt-2 flex items-center justify-between text-[13px] text-stone-600">
+              <span>90 days ago</span>
+              <span>Hover any bar for daily details</span>
+              <span>Today</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# Engineering Foundations #}
+  <section id="foundations" class="border-t border-stone-200 bg-white">
+    <div class="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+      <div class="max-w-2xl sk-reveal">
+        <p class="font-mono text-[13px] font-medium uppercase tracking-wider text-violet-700">Built to run reliably</p>
+        <h2 class="mt-2 text-[28px] font-semibold leading-tight text-stone-900 sm:text-[34px]">
+          Clean architecture underneath
+        </h2>
+      </div>
+
+      <div class="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
+        <div class="sk-card-interactive flex flex-col justify-between p-6 sk-reveal">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-violet-700">{% icon "server" "w-5 h-5" %}</span>
+              <span class="font-mono text-[13px] text-stone-400">01</span>
+            </div>
+            <h3 class="mt-5 text-[18px] font-semibold text-stone-900">Database-driven scheduling</h3>
+            <p class="mt-2 text-[15px] leading-relaxed text-stone-600">
+              Celery Beat dispatches due monitors using PostgreSQL <code class="text-[14px]">SKIP LOCKED</code> so scaling workers never double-checks an endpoint.
+            </p>
+          </div>
+        </div>
+
+        <div class="sk-card-interactive flex flex-col justify-between p-6 sk-reveal">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-violet-700">{% icon "layers" "w-5 h-5" %}</span>
+              <span class="font-mono text-[13px] text-stone-400">02</span>
+            </div>
+            <h3 class="mt-5 text-[18px] font-semibold text-stone-900">Bounded storage growth</h3>
+            <p class="mt-2 text-[15px] leading-relaxed text-stone-600">
+              Raw check results are retained for 30 days while nightly daily rollups store uptime, average and p95 latency forever.
+            </p>
+          </div>
+        </div>
+
+        <div class="sk-card-interactive flex flex-col justify-between p-6 sk-reveal">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-violet-700">{% icon "lock" "w-5 h-5" %}</span>
+              <span class="font-mono text-[13px] text-stone-400">03</span>
+            </div>
+            <h3 class="mt-5 text-[18px] font-semibold text-stone-900">Multi-tenant &amp; SSRF safe</h3>
+            <p class="mt-2 text-[15px] leading-relaxed text-stone-600">
+              Strict organization scoping, connect-time IP pinning blocking private and metadata networks, and Redis-backed rate limits.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {# Closing Editorial CTA Card (architectural dot-canvas frame, zero top stripe) #}
+      <div class="mt-14 rounded-2xl border border-stone-200 sk-dot-canvas p-8 sm:p-11 sk-reveal">
+        <div class="flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
+          <div class="max-w-xl">
+            <p class="font-mono text-[13px] font-medium uppercase tracking-wider text-violet-700">Self-hosted &middot; Ready in minutes</p>
+            <h2 class="mt-2 text-[26px] font-semibold leading-tight text-stone-900 sm:text-[32px]">
+              Ready to watch your endpoints?
+            </h2>
+            <p class="mt-2 text-[16px] text-stone-600">
+              Create a team account in seconds, add your monitors, and publish a clean public status page today.
+            </p>
+            <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[13px] text-stone-600">
+              <span>Docker Compose</span>
+              <span class="text-stone-300">&middot;</span>
+              <span>PostgreSQL 14 &amp; Redis</span>
+              <span class="text-stone-300">&middot;</span>
+              <span>MIT Licensed</span>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <a href="{% url 'accounts:signup' %}" class="sk-btn-primary h-12 px-6">
+              <span>Create team account</span>
+              <span class="sk-arrow-icon">{% icon "arrow-right" "w-[18px] h-[18px]" %}</span>
+            </a>
+            <a href="{% url 'accounts:login' %}" class="sk-btn-secondary h-12 px-5">Sign in</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# Minimal Footer #}
+  <footer class="border-t border-stone-200 bg-stone-50">
+    <div class="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-4 px-4 py-8 text-[14px] text-stone-600 sm:flex-row sm:px-6 lg:px-8">
+      <div class="flex items-center gap-2.5">
+        {% statuskit_logo "w-6 h-6" %}
+        <span class="font-medium text-stone-900">StatusKit</span>
+        <span>&middot; Uptime monitoring &amp; status pages</span>
+      </div>
+      <div class="flex items-center gap-5">
+        <a href="{% url 'accounts:login' %}" class="transition-colors duration-150 hover:text-stone-900">Sign in</a>
+        <a href="{% url 'accounts:signup' %}" class="transition-colors duration-150 hover:text-stone-900">Create account</a>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script src="{% static 'js/landing_telemetry.js' %}" defer></script>
+<script>
+(function () {
+  if (!("IntersectionObserver" in window)) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var items = document.querySelectorAll(".sk-reveal");
+  var vh = window.innerHeight || 800;
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
+
+  items.forEach(function (el) {
+    var rect = el.getBoundingClientRect();
+    if (rect.top > vh * 0.92) {
+      el.classList.add("sk-reveal-pending");
+      observer.observe(el);
+    }
+  });
+})();
+</script>
+{% endblock %}

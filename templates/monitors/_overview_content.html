@@ -1,0 +1,244 @@
+{% load statuskit_ui %}
+
+{# Compact KPI summary cards row #}
+<div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+  <div class="sk-card px-4 py-3.5">
+    <div class="flex items-center justify-between text-stone-500">
+      <span class="text-[13px] font-medium">Current status</span>
+      <span class="inline-flex items-center gap-1.5 text-[13px] text-stone-500">
+        <span class="sk-checking-pulse inline-block h-2 w-2 rounded-full bg-green-600" aria-hidden="true"></span>
+        <span>Live</span>
+      </span>
+    </div>
+    <p class="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-[17px] font-semibold tracking-tight text-stone-900">
+      <span class="text-green-700">{{ up_count }} up</span>
+      <span class="text-stone-300">&middot;</span>
+      <span class="{% if down_count %}text-red-700{% else %}text-stone-600{% endif %}">{{ down_count }} down</span>
+      <span class="text-stone-300">&middot;</span>
+      <span class="text-stone-600">{{ paused_count }} paused</span>
+    </p>
+    <p class="mt-0.5 text-[13px] text-stone-500">
+      {% if maintenance_count %}
+        {{ maintenance_count }} in maintenance
+      {% else %}
+        {{ total_count }} total monitor{{ total_count|pluralize }}
+      {% endif %}
+    </p>
+  </div>
+
+  <div class="sk-card px-4 py-3.5">
+    <div class="flex items-center justify-between text-stone-500">
+      <span class="text-[13px] font-medium">Overall uptime (30 d)</span>
+      {% icon "check-circle" "w-[16px] h-[16px] text-green-600" %}
+    </div>
+    <p class="mt-1.5 text-[21px] font-semibold tracking-tight text-stone-900">
+      {{ overall_uptime_30d|format_uptime }}
+    </p>
+    <p class="mt-0.5 text-[13px] text-stone-500">Time-based, maintenance excluded</p>
+  </div>
+
+  <div class="sk-card px-4 py-3.5">
+    <div class="flex items-center justify-between text-stone-500">
+      <span class="text-[13px] font-medium">Open incidents</span>
+      {% if open_incidents_count %}
+        {% icon "x-circle" "w-[16px] h-[16px] text-red-600" %}
+      {% else %}
+        {% icon "check-circle" "w-[16px] h-[16px] text-green-600" %}
+      {% endif %}
+    </div>
+    <div class="mt-1.5 flex items-baseline justify-between gap-2">
+      <p class="text-[21px] font-semibold tracking-tight text-stone-900">{{ open_incidents_count }}</p>
+      <a href="{% url 'incidents:list' %}" class="text-[13px] font-medium text-violet-700 hover:text-violet-800">
+        View incidents &rarr;
+      </a>
+    </div>
+    <p class="mt-0.5 text-[13px] text-stone-500">
+      {% if open_incidents_count %}Active outage{{ open_incidents_count|pluralize }}{% else %}All services healthy{% endif %}
+    </p>
+  </div>
+
+  <div class="sk-card px-4 py-3.5">
+    <div class="flex items-center justify-between text-stone-500">
+      <span class="text-[13px] font-medium">SSL certificates</span>
+      {% if expiring_ssl_count %}
+        {% icon "alert-triangle" "w-[16px] h-[16px] text-yellow-600" %}
+      {% else %}
+        {% icon "shield" "w-[16px] h-[16px] text-stone-500" %}
+      {% endif %}
+    </div>
+    <p class="mt-1.5 text-[21px] font-semibold tracking-tight text-stone-900">
+      {% if expiring_ssl_count %}
+        {{ expiring_ssl_count }} expiring
+      {% else %}
+        Healthy
+      {% endif %}
+    </p>
+    <p class="mt-0.5 text-[13px] text-stone-500">
+      {% if expiring_ssl_count %}
+        Renew within 14 days
+      {% else %}
+        No certificates expiring soon
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+{# Wider, compact monitors table #}
+<section class="mt-5 sk-card overflow-hidden" aria-label="Monitored endpoints">
+  <div class="flex items-center justify-between border-b border-stone-200 bg-stone-50/70 px-4 py-3">
+    <div class="flex items-center gap-2.5">
+      <h2 class="text-[16px] font-semibold text-stone-900">All monitors</h2>
+      <span class="rounded-full border border-stone-200 bg-white px-2 py-0.5 font-mono text-[13px] leading-none text-stone-600">
+        {{ total_count }}
+      </span>
+    </div>
+    <span class="font-mono text-[13px] text-stone-500">Updated {{ refreshed_at|date:"H:i:s" }} UTC</span>
+  </div>
+
+  {% if monitor_rows %}
+    <div class="divide-y divide-stone-200">
+      {% for row in monitor_rows %}
+        <div class="flex flex-col gap-3 px-4 py-3 transition-colors duration-150 hover:bg-stone-50/60 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+          <div class="flex items-start gap-3 min-w-0 flex-1">
+            <div class="mt-0.5 {{ row.status_color }} shrink-0">
+              {% icon row.status_icon "w-[18px] h-[18px]" %}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <a
+                  href="{% url 'monitors:edit' row.monitor.pk %}"
+                  class="text-[15px] font-semibold text-stone-900 transition-colors duration-150 hover:text-violet-700 truncate"
+                >
+                  {{ row.monitor.name }}
+                </a>
+                <span class="inline-flex items-center gap-1 rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 text-[13px] leading-tight text-stone-600">
+                  {% icon row.type_icon "w-[13px] h-[13px]" %}
+                  <span>{{ row.monitor.get_monitor_type_display }}</span>
+                </span>
+                {% if row.ssl_warning %}
+                  <span class="rounded-full border border-yellow-200 bg-yellow-50 px-2 py-0.5 text-[13px] leading-tight font-medium text-yellow-800">
+                    SSL expires in {{ row.ssl_days }} d
+                  </span>
+                {% elif row.monitor.state == "down" %}
+                  <span class="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[13px] leading-tight font-medium text-red-700">Down</span>
+                {% elif row.monitor.state == "maintenance" %}
+                  <span class="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[13px] leading-tight font-medium text-blue-700">Maintenance</span>
+                {% elif row.monitor.state == "paused" %}
+                  <span class="rounded-full border border-stone-200 bg-stone-100 px-2 py-0.5 text-[13px] leading-tight font-medium text-stone-600">Paused</span>
+                {% endif %}
+              </div>
+              <p class="mt-0.5 truncate text-[13px] text-stone-500">{{ row.monitor.target }}</p>
+              {% if row.monitor.state == "down" and row.monitor.last_cause %}
+                <p class="mt-0.5 text-[13px] text-red-700">{{ row.monitor.last_cause }}</p>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-5 lg:gap-6 lg:shrink-0">
+            <div class="min-w-[74px]">
+              <p class="text-[13px] text-stone-500">Uptime 30 d</p>
+              <p class="font-mono text-[14px] font-semibold text-stone-900">
+                {{ row.uptime_30d|format_uptime }}
+              </p>
+            </div>
+
+            <div class="min-w-[68px]">
+              <p class="text-[13px] text-stone-500">Response</p>
+              <p class="font-mono text-[14px] font-medium text-stone-900">
+                {% if row.monitor.last_response_ms is not None %}
+                  {{ row.monitor.last_response_ms }} ms
+                {% else %}
+                  &mdash;
+                {% endif %}
+              </p>
+            </div>
+
+            <div class="w-[108px]" title="24-hour response time">
+              <p class="text-[13px] text-stone-500">24 h trend</p>
+              <svg
+                width="{{ row.sparkline.width }}"
+                height="{{ row.sparkline.height }}"
+                viewBox="0 0 {{ row.sparkline.width }} {{ row.sparkline.height }}"
+                class="mt-0.5 block"
+                role="img"
+                aria-label="24-hour response sparkline for {{ row.monitor.name }}"
+              >
+                {% if row.sparkline.has_data %}
+                  <polyline
+                    fill="none"
+                    stroke="#6d28d9"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    points="{{ row.sparkline.points }}"
+                  />
+                {% else %}
+                  <line
+                    x1="2"
+                    y1="14"
+                    x2="106"
+                    y2="14"
+                    stroke="#d6d3d1"
+                    stroke-width="1.5"
+                    stroke-dasharray="3 3"
+                  />
+                {% endif %}
+              </svg>
+            </div>
+
+            <div class="min-w-[88px]">
+              <p class="text-[13px] text-stone-500">Last checked</p>
+              <p class="text-[13px] font-medium text-stone-700">
+                {{ row.monitor.last_checked_at|time_ago }}
+              </p>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <a
+                href="{% url 'monitors:edit' row.monitor.pk %}"
+                class="sk-btn-secondary h-9 px-2.5 text-[13px]"
+                title="Edit monitor"
+              >
+                {% icon "edit" "w-[15px] h-[15px]" %}
+                <span class="sr-only sm:not-sr-only">Edit</span>
+              </a>
+              <form method="post" action="{% url 'monitors:toggle_pause' row.monitor.pk %}">
+                {% csrf_token %}
+                <button
+                  type="submit"
+                  class="sk-btn-secondary h-9 px-2.5"
+                  title="{% if row.monitor.is_paused %}Resume{% else %}Pause{% endif %}"
+                >
+                  {% if row.monitor.is_paused %}
+                    {% icon "play" "w-[15px] h-[15px]" %}
+                  {% else %}
+                    {% icon "pause" "w-[15px] h-[15px]" %}
+                  {% endif %}
+                  <span class="sr-only">
+                    {% if row.monitor.is_paused %}Resume{% else %}Pause{% endif %}
+                  </span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="px-6 py-12 text-center">
+      <div class="mx-auto flex justify-center text-stone-400">
+        {% icon "activity" "w-8 h-8" %}
+      </div>
+      <h3 class="mt-3 text-[18px] font-semibold text-stone-900">No monitors yet</h3>
+      <p class="mt-1 text-[15px] text-stone-600">
+        Create your first website, API, SSL certificate or TCP port monitor to start checking every minute.
+      </p>
+      <div class="mt-5">
+        <a href="{% url 'monitors:create' %}" class="sk-btn-primary">
+          {% icon "plus" "w-[18px] h-[18px]" %}
+          <span>Add your first monitor</span>
+        </a>
+      </div>
+    </div>
+  {% endif %}
+</section>

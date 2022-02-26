@@ -1,0 +1,42 @@
+{% extends "dashboard_base.html" %}
+{% load statuskit_ui %}
+
+{% block title %}Monitors — {{ current_org.name }} — StatusKit{% endblock %}
+
+{% block dashboard_content %}
+<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+  <div>
+    <h1 class="text-[25px] font-semibold leading-tight text-stone-900">Monitors</h1>
+    <p class="mt-0.5 text-[14px] text-stone-600">
+      Live uptime and response checks for {{ current_org.name }}.
+    </p>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2.5">
+    <button
+      type="button"
+      hx-get="{% url 'monitors:overview_partial' %}"
+      hx-target="#monitors-overview-live"
+      hx-swap="innerHTML"
+      class="sk-btn-secondary h-10 px-3.5"
+    >
+      {% icon "refresh-cw" "w-[16px] h-[16px]" %}
+      <span>Refresh</span>
+    </button>
+    <a href="{% url 'monitors:create' %}" class="sk-btn-primary h-10 px-4 text-[14px]">
+      {% icon "plus" "w-[16px] h-[16px]" %}
+      <span>New monitor</span>
+    </a>
+  </div>
+</div>
+
+<div
+  id="monitors-overview-live"
+  hx-get="{% url 'monitors:overview_partial' %}"
+  hx-trigger="every 15s"
+  hx-swap="innerHTML"
+  class="mt-5"
+>
+  {% include "monitors/_overview_content.html" %}
+</div>
+{% endblock %}

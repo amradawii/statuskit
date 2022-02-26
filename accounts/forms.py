@@ -117,3 +117,31 @@ class LoginForm(forms.Form):
 
     def get_user(self):
         return self.user_cache
+
+
+class OrganizationSettingsForm(forms.ModelForm):
+    class Meta:
+        model = Organization
+        fields = ["name", "alert_email"]
+        labels = {
+            "name": "Organization name",
+            "alert_email": "Team alert email (optional)",
+        }
+        help_texts = {
+            "alert_email": (
+                "Alerts always go to every active member. Add an optional shared "
+                "inbox such as ops@company.com to copy it too."
+            ),
+        }
+        widgets = {
+            "name": forms.TextInput(attrs={"class": "sk-input"}),
+            "alert_email": forms.EmailInput(
+                attrs={"class": "sk-input", "placeholder": "ops@company.com"}
+            ),
+        }
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        if not name:
+            raise forms.ValidationError("Please enter an organization name.")
+        return name

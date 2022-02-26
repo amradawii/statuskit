@@ -1,15 +1,20 @@
 {% extends "base.html" %}
+{% load statuskit_ui %}
 
 {% block title %}Sign in — StatusKit{% endblock %}
 
 {% block content %}
-<div class="min-h-screen flex items-center justify-center px-4 py-12">
-  <div class="w-full max-w-md bg-white border border-stone-200 rounded-xl shadow-sm p-8">
-    <h1 class="text-2xl font-semibold text-stone-900">Sign in to StatusKit</h1>
-    <p class="mt-2 text-sm text-stone-600">Monitor your websites, APIs, certificates and ports.</p>
+<div class="min-h-screen flex items-center justify-center px-4 py-12 bg-stone-50">
+  <div class="w-full max-w-md sk-card p-8">
+    <a href="{% url 'home' %}" class="inline-flex items-center gap-2.5">
+      {% statuskit_logo "w-8 h-8" %}
+      <span class="text-[18px] font-semibold text-stone-900">StatusKit</span>
+    </a>
+    <h1 class="mt-5 text-[28px] font-semibold leading-tight text-stone-900">Sign in</h1>
+    <p class="mt-1.5 text-[15px] text-stone-600">Monitor your websites, APIs, certificates and ports.</p>
 
     {% if form.non_field_errors %}
-      <div class="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      <div class="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-[14px] text-red-700">
         {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
       </div>
     {% endif %}
@@ -19,7 +24,7 @@
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 
       <div>
-        <label for="{{ form.email.id_for_label }}" class="block text-sm font-medium text-stone-900">
+        <label for="{{ form.email.id_for_label }}" class="block text-[14px] font-medium text-stone-900">
           {{ form.email.label }}
         </label>
         <input
@@ -29,15 +34,15 @@
           value="{{ form.email.value|default:'' }}"
           required
           autocomplete="email"
-          class="mt-1.5 block w-full h-11 rounded-lg border border-stone-300 bg-white px-3.5 text-base text-stone-900 focus:border-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-700/20"
+          class="mt-1.5 sk-input"
         >
         {% for error in form.email.errors %}
-          <p class="mt-1.5 text-sm text-red-600">{{ error }}</p>
+          <p class="mt-1.5 text-[13px] text-red-600">{{ error }}</p>
         {% endfor %}
       </div>
 
       <div>
-        <label for="{{ form.password.id_for_label }}" class="block text-sm font-medium text-stone-900">
+        <label for="{{ form.password.id_for_label }}" class="block text-[14px] font-medium text-stone-900">
           {{ form.password.label }}
         </label>
         <input
@@ -46,22 +51,17 @@
           id="{{ form.password.id_for_label }}"
           required
           autocomplete="current-password"
-          class="mt-1.5 block w-full h-11 rounded-lg border border-stone-300 bg-white px-3.5 text-base text-stone-900 focus:border-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-700/20"
+          class="mt-1.5 sk-input"
         >
         {% for error in form.password.errors %}
-          <p class="mt-1.5 text-sm text-red-600">{{ error }}</p>
+          <p class="mt-1.5 text-[13px] text-red-600">{{ error }}</p>
         {% endfor %}
       </div>
 
-      <button
-        type="submit"
-        class="w-full h-11 rounded-lg bg-violet-700 px-4 text-base font-medium text-white transition-colors duration-150 hover:bg-violet-800 focus:outline-none focus:ring-2 focus:ring-violet-700 focus:ring-offset-2"
-      >
-        Sign in
-      </button>
+      <button type="submit" class="w-full sk-btn-primary">Sign in</button>
     </form>
 
-    <p class="mt-6 text-center text-sm text-stone-600">
+    <p class="mt-6 text-center text-[14px] text-stone-600">
       New to StatusKit?
       <a href="{% url 'accounts:signup' %}" class="font-medium text-violet-700 hover:text-violet-800">
         Create a team account

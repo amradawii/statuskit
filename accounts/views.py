@@ -1,10 +1,11 @@
+from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import org_login_required
-from accounts.forms import LoginForm, SignupForm
+from accounts.forms import LoginForm, OrganizationSettingsForm, SignupForm
 
 
 def signup_view(request):
@@ -54,6 +55,70 @@ def logout_view(request):
     return redirect("accounts:login")
 
 
-@org_login_required
+def _build_landing_preview_bars(count=60, degraded_at=(), maint_at=()):
+    bars = []
+    for idx in range(count):
+        if idx in maint_at:
+            color = "#2563eb"
+            tip = f"Day {idx + 1}: Scheduled maintenance"
+        elif idx in degraded_at:
+            color = "#ca8a04"
+            tip = f"Day {idx + 1}: 99.12% uptime · 1 incident"
+        else:
+            color = "#16a34a"
+            tip = f"Day {idx + 1}: 100% uptime · 0 incidents"
+        bars.append(
+            {
+                "x": idx * 10,
+                "color": color,
+                "delay": f"{idx * 10}ms",
+                "tooltip": tip,
+            }
+        )
+    return bars
+
+
 def home_view(request):
-    return render(request, "home.html", {"organization": request.organization})
+    if (
+        request.user.is_authenticated
+        and getattr(request, "organization", None) is not None
+    ):
+        from monitors.views import monitor_list
+
+        return monitor_list(request)
+
+    return render(
+        request,
+        "landing.html",
+        {
+            "preview_storefront_bars": _build_landing_preview_bars(
+                count=60, degraded_at=(41,)
+            ),
+            "preview_api_bars": _build_landing_preview_bars(
+                count=60, degraded_at=(48,), maint_at=(25,)
+            ),
+            "preview_ssl_bars": _build_landing_preview_bars(count=60),
+        },
+    )
+
+
+@org_login_required
+def settings_view(request):
+    organization = request.organization
+    if request.method == "POST":
+        form = OrganizationSettingsForm(request.POST, instance=organization)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Organization settings were saved.")
+            return redirect("accounts:settings")
+    else:
+        form = OrganizationSettingsForm(instance=organization)
+
+    return render(
+        request,
+        "accounts/settings.html",
+        {
+            "form": form,
+            "nav_section": "settings",
+        },
+    )

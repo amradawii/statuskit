@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load statuskit_ui %}
+
+{% block content %}
+<div class="min-h-screen bg-stone-50 text-stone-900 lg:flex">
+  {# Mobile top header (non-sticky) #}
+  <header class="flex items-center justify-between border-b border-stone-200 bg-white px-4 py-3 lg:hidden">
+    <a href="{% url 'monitors:list' %}" class="flex items-center gap-2.5 min-w-0">
+      {% statuskit_logo "w-7 h-7" %}
+      <div class="min-w-0">
+        <p class="text-[15px] font-semibold text-stone-900 leading-tight">StatusKit</p>
+        <p class="text-[13px] text-stone-600 truncate leading-tight">{{ current_org.name }}</p>
+      </div>
+    </a>
+    <button
+      type="button"
+      id="mobile-nav-toggle"
+      aria-controls="dashboard-sidebar"
+      aria-expanded="false"
+      class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 transition-colors duration-150 hover:bg-stone-50"
+      onclick="var s=document.getElementById('dashboard-sidebar');var open=s.classList.toggle('hidden');this.setAttribute('aria-expanded', String(!open));"
+    >
+      <span class="sr-only">Toggle navigation</span>
+      {% icon "menu" "w-5 h-5" %}
+    </button>
+  </header>
+
+  {# Compact left sidebar (sticky on desktop) #}
+  <aside
+    id="dashboard-sidebar"
+    class="hidden w-full shrink-0 flex-col border-b border-stone-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[212px] lg:border-b-0 lg:border-r"
+  >
+    <div class="hidden items-center gap-2.5 border-b border-stone-200 px-4 py-3.5 lg:flex">
+      <a href="{% url 'monitors:list' %}" class="flex items-center gap-2.5 min-w-0">
+        {% statuskit_logo "w-7 h-7" %}
+        <div class="min-w-0">
+          <p class="text-[15px] font-semibold text-stone-900 leading-tight">StatusKit</p>
+          <p class="text-[13px] text-stone-500 truncate leading-tight">{{ current_org.name }}</p>
+        </div>
+      </a>
+    </div>
+
+    <nav class="flex-1 space-y-0.5 px-2.5 py-3" aria-label="Primary navigation">
+      <a
+        href="{% url 'monitors:list' %}"
+        class="flex h-10 lg:h-9 items-center gap-2.5 rounded-lg px-2.5 text-[14px] transition-colors duration-150 {% if nav_section == 'monitors' %}bg-violet-50 font-medium text-violet-700{% else %}text-stone-700 hover:bg-stone-50 hover:text-stone-900{% endif %}"
+      >
+        {% icon "activity" "w-[17px] h-[17px]" %}
+        <span>Monitors</span>
+      </a>
+
+      <a
+        href="{% url 'incidents:list' %}"
+        class="flex h-10 lg:h-9 items-center justify-between rounded-lg px-2.5 text-[14px] transition-colors duration-150 {% if nav_section == 'incidents' %}bg-violet-50 font-medium text-violet-700{% else %}text-stone-700 hover:bg-stone-50 hover:text-stone-900{% endif %}"
+      >
+        <span class="flex items-center gap-2.5">
+          {% icon "alert-triangle" "w-[17px] h-[17px]" %}
+          <span>Incidents</span>
+        </span>
+        {% if sidebar_open_incidents %}
+          <span class="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[13px] font-medium leading-none text-red-700">
+            {{ sidebar_open_incidents }}
+          </span>
+        {% endif %}
+      </a>
+
+      <a
+        href="{% url 'accounts:settings' %}"
+        class="flex h-10 lg:h-9 items-center gap-2.5 rounded-lg px-2.5 text-[14px] transition-colors duration-150 {% if nav_section == 'settings' %}bg-violet-50 font-medium text-violet-700{% else %}text-stone-700 hover:bg-stone-50 hover:text-stone-900{% endif %}"
+      >
+        {% icon "settings" "w-[17px] h-[17px]" %}
+        <span>Settings</span>
+      </a>
+    </nav>
+
+    <div class="border-t border-stone-200 px-3 py-3">
+      <p class="truncate px-1 text-[13px] text-stone-500">{{ request.user.email }}</p>
+      <form method="post" action="{% url 'accounts:logout' %}" class="mt-2">
+        {% csrf_token %}
+        <button
+          type="submit"
+          class="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium text-stone-700 transition-colors duration-150 hover:bg-stone-50 hover:text-stone-900"
+        >
+          {% icon "log-out" "w-[16px] h-[16px]" %}
+          <span>Sign out</span>
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  {# Main content area (wider workspace) #}
+  <main class="min-w-0 flex-1">
+    <div class="mx-auto max-w-[1320px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+      {% if messages %}
+        <div class="mb-5 space-y-2">
+          {% for message in messages %}
+            <div class="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-[14px] text-stone-800 shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-violet-700 shrink-0">{% icon "check-circle" "w-[17px] h-[17px]" %}</span>
+                <span class="min-w-0">{{ message }}</span>
+              </div>
+              <span class="hidden rounded-full border border-stone-200 bg-stone-50 px-2.5 py-0.5 font-mono text-[13px] text-stone-500 sm:inline shrink-0">Notice</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% block dashboard_content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}
