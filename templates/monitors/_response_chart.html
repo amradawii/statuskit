@@ -1,0 +1,92 @@
+{% load statuskit_ui %}
+
+<div class="sk-card p-5 sm:p-6">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h2 class="text-[20px] font-semibold text-stone-900">Response time</h2>
+      {% if chart.has_data %}
+        <p class="mt-1 text-[13px] text-stone-600">
+          Average <strong class="font-semibold text-stone-900">{{ chart.avg_ms }} ms</strong>
+          &middot; p95 <strong class="font-semibold text-stone-900">{{ chart.p95_ms }} ms</strong>
+          &middot; Min {{ chart.min_ms }} ms &middot; Max {{ chart.max_ms }} ms
+        </p>
+      {% else %}
+        <p class="mt-1 text-[13px] text-stone-600">No response times recorded in this period.</p>
+      {% endif %}
+    </div>
+
+    <div class="inline-flex rounded-lg border border-stone-200 bg-stone-50 p-1" role="tablist" aria-label="Chart time range">
+      {% for key, label in range_choices %}
+        <a
+          href="{% url 'monitors:detail' monitor.pk %}?range={{ key }}"
+          hx-get="{% url 'monitors:chart_partial' monitor.pk %}?range={{ key }}"
+          hx-target="#response-chart-card"
+          hx-swap="innerHTML"
+          class="inline-flex h-9 items-center rounded-md px-3 text-[13px] font-medium transition-colors duration-150 {% if range_key == key %}bg-white text-violet-700 shadow-sm{% else %}text-stone-600 hover:text-stone-900{% endif %}"
+        >
+          {{ label }}
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="mt-5 overflow-x-auto">
+    {% if chart.has_data %}
+      <svg
+        viewBox="0 0 {{ chart.width }} {{ chart.height }}"
+        class="w-full h-auto min-w-[320px]"
+        role="img"
+        aria-label="Response time chart for {{ monitor.name }} ({{ range_key }})"
+      >
+        {% for tick in chart.y_ticks %}
+          <line
+            x1="{{ chart.pad_left }}"
+            y1="{{ tick.y }}"
+            x2="{{ chart.pad_right }}"
+            y2="{{ tick.y }}"
+            stroke="#e7e5e4"
+            stroke-width="1"
+            stroke-dasharray="3 3"
+          />
+          <text
+            x="46"
+            y="{{ tick.y }}"
+            dy="4"
+            text-anchor="end"
+            fill="#57534e"
+            font-size="13"
+          >{{ tick.label }}</text>
+        {% endfor %}
+
+        <polyline
+          fill="none"
+          stroke="#6d28d9"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          points="{{ chart.polyline }}"
+        />
+
+        {% for dot in chart.dots %}
+          <circle cx="{{ dot.x }}" cy="{{ dot.y }}" r="3" fill="#6d28d9">
+            <title>{{ dot.label }}: {{ dot.ms }} ms</title>
+          </circle>
+        {% endfor %}
+
+        {% for lbl in chart.x_labels %}
+          <text
+            x="{{ lbl.x }}"
+            y="{{ lbl.y }}"
+            text-anchor="{{ lbl.anchor }}"
+            fill="#57534e"
+            font-size="13"
+          >{{ lbl.text }}</text>
+        {% endfor %}
+      </svg>
+    {% else %}
+      <div class="flex h-44 items-center justify-center rounded-lg border border-dashed border-stone-200 text-[14px] text-stone-600">
+        Response times will appear here once checks run.
+      </div>
+    {% endif %}
+  </div>
+</div>

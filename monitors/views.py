@@ -12,7 +12,8 @@ from checks.models import CheckResult
 from checks.runners import ssl_days_remaining
 from incidents.models import Incident
 from incidents.services import pause_monitor, resume_monitor
-from metrics.charts import build_sparkline_data
+from metrics.charts import build_response_chart_data, build_sparkline_data
+from metrics.models import DailyRollup
 from metrics.services import compute_rolling_uptime_pct
 from monitors.forms import MonitorForm
 from monitors.models import Monitor
@@ -137,6 +138,125 @@ def monitor_list(request):
 def monitor_overview_partial(request):
     context = build_monitors_overview_context(request.organization)
     return render(request, "monitors/_overview_content.html", context)
+
+
+CHART_RANGE_CHOICES = [
+    ("24h", "24 h"),
+    ("7d", "7 d"),
+    ("30d", "30 d"),
+]
+
+CHART_RANGES = {
+    "24h": timedelta(hours=24),
+    "7d": timedelta(days=7),
+    "30d": timedelta(days=30),
+}
+
+
+def _build_monitor_chart_context(monitor, range_key, now=None):
+    current = now or timezone.now()
+    if range_key not in CHART_RANGES:
+        range_key = "24h"
+    since = current - CHART_RANGES[range_key]
+    samples = list(
+        CheckResult.objects.filter(
+            monitor=monitor,
+            checked_at__gte=since,
+            response_ms__isnull=False,
+        )
+        .order_by("checked_at", "id")
+        .values_list("checked_at", "response_ms")
+    )
+    if not samples and range_key in ("7d", "30d"):
+        # Fall back to daily rollup averages if raw checks are absent.
+        rollups = DailyRollup.objects.filter(
+            monitor=monitor,
+            date__gte=since.date(),
+            avg_ms__isnull=False,
+        ).order_by("date")
+        samples = [
+            (
+                timezone.datetime(
+                    r.date.year, r.date.month, r.date.day, tzinfo=timezone.utc
+                ),
+                r.avg_ms,
+            )
+            for r in rollups
+        ]
+    return {
+        "monitor": monitor,
+        "range_key": range_key,
+        "range_choices": CHART_RANGE_CHOICES,
+        "chart": build_response_chart_data(samples, range_key=range_key),
+    }
+
+
+@org_login_required
+def monitor_detail(request, pk):
+    monitor = get_org_object_or_404(Monitor, request.organization, pk=pk)
+    now = timezone.now()
+    range_key = request.GET.get("range", "24h")
+    if range_key not in CHART_RANGES:
+        range_key = "24h"
+
+    chart_ctx = _build_monitor_chart_context(monitor, range_key, now=now)
+    ssl_days = ssl_days_remaining(monitor.ssl_expires_at, now=now)
+    ssl_warning = (
+        ssl_days is not None
+        and 0 <= ssl_days <= 14
+        and monitor.state == Monitor.STATE_UP
+    )
+    show_ssl_card = (
+        monitor.monitor_type == Monitor.TYPE_SSL
+        or monitor.ssl_expires_at is not None
+        or monitor.target.lower().startswith("https://")
+    )
+
+    uptime_periods = [
+        {
+            "label": "Last 24 hours",
+            "value": compute_rolling_uptime_pct(monitor, 1, now=now),
+        },
+        {
+            "label": "Last 7 days",
+            "value": compute_rolling_uptime_pct(monitor, 7, now=now),
+        },
+        {
+            "label": "Last 30 days",
+            "value": compute_rolling_uptime_pct(monitor, 30, now=now),
+        },
+        {
+            "label": "Last 90 days",
+            "value": compute_rolling_uptime_pct(monitor, 90, now=now),
+        },
+    ]
+
+    recent_checks = list(monitor.check_results.all()[:25])
+    monitor_incidents = list(monitor.incidents.all()[:15])
+
+    context = {
+        "monitor": monitor,
+        "type_icon": MONITOR_TYPE_ICONS.get(monitor.monitor_type, "globe"),
+        "uptime_periods": uptime_periods,
+        "recent_checks": recent_checks,
+        "monitor_incidents": monitor_incidents,
+        "ssl_days": ssl_days,
+        "ssl_warning": ssl_warning,
+        "show_ssl_card": show_ssl_card,
+        "range_key": chart_ctx["range_key"],
+        "range_choices": chart_ctx["range_choices"],
+        "chart": chart_ctx["chart"],
+        "nav_section": "monitors",
+    }
+    return render(request, "monitors/detail.html", context)
+
+
+@org_login_required
+def monitor_chart_partial(request, pk):
+    monitor = get_org_object_or_404(Monitor, request.organization, pk=pk)
+    range_key = request.GET.get("range", "24h")
+    context = _build_monitor_chart_context(monitor, range_key)
+    return render(request, "monitors/_response_chart.html", context)
 
 
 @org_login_required
