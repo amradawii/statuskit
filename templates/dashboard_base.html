@@ -65,6 +65,14 @@
       </a>
 
       <a
+        href="{% url 'statuspages:manage' %}"
+        class="flex h-10 lg:h-9 items-center gap-2.5 rounded-lg px-2.5 text-[14px] transition-colors duration-150 {% if nav_section == 'status_page' %}bg-violet-50 font-medium text-violet-700{% else %}text-stone-700 hover:bg-stone-50 hover:text-stone-900{% endif %}"
+      >
+        {% icon "globe" "w-[17px] h-[17px]" %}
+        <span>Status page</span>
+      </a>
+
+      <a
         href="{% url 'accounts:settings' %}"
         class="flex h-10 lg:h-9 items-center gap-2.5 rounded-lg px-2.5 text-[14px] transition-colors duration-150 {% if nav_section == 'settings' %}bg-violet-50 font-medium text-violet-700{% else %}text-stone-700 hover:bg-stone-50 hover:text-stone-900{% endif %}"
       >

@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "incidents",
     "alerts",
     "metrics",
+    "statuspages",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
