@@ -1,9 +1,11 @@
 from collections import OrderedDict, defaultdict
 from datetime import timedelta
 
+from django.db.models import Q
 from django.utils import timezone
 
-from incidents.models import Incident
+from incidents.models import Incident, MaintenanceWindow
+from incidents.services import is_monitor_in_maintenance
 from metrics.models import DailyRollup
 from monitors.models import Monitor
 
@@ -42,7 +44,7 @@ def get_or_create_org_status_page(organization):
     )
 
 
-def compute_overall_banner(monitors):
+def compute_overall_banner(monitors, *, now=None):
     active = [m for m in monitors if m.state != Monitor.STATE_PAUSED]
     if not active:
         return {
@@ -53,7 +55,7 @@ def compute_overall_banner(monitors):
         }
 
     down_count = sum(1 for m in active if m.state == Monitor.STATE_DOWN)
-    maint_count = sum(1 for m in active if m.state == Monitor.STATE_MAINTENANCE)
+    maint_count = sum(1 for m in active if is_monitor_in_maintenance(m, now=now))
 
     if down_count == len(active):
         return {
@@ -180,11 +182,12 @@ def build_public_status_context(status_page, now=None):
             rollups_by_monitor[component.monitor_id], today
         )
         monitor = component.monitor
+        in_maint = is_monitor_in_maintenance(monitor, now=current)
         if monitor.state == Monitor.STATE_DOWN:
             state_label = "Down"
             state_color = "text-red-600"
             state_icon = "x-circle"
-        elif monitor.state == Monitor.STATE_MAINTENANCE:
+        elif in_maint:
             state_label = "Maintenance"
             state_color = "text-blue-600"
             state_icon = "wrench"
@@ -219,6 +222,7 @@ def build_public_status_context(status_page, now=None):
             Incident.objects.for_org(status_page.organization)
             .filter(monitor_id__in=monitor_ids)
             .select_related("monitor")
+            .prefetch_related("updates")
         )
         active_incidents = list(public_incidents.filter(resolved_at__isnull=True))
         cutoff_14d = current - timedelta(days=14)
@@ -228,11 +232,32 @@ def build_public_status_context(status_page, now=None):
                 started_at__gte=cutoff_14d,
             )[:30]
         )
+        maintenance_qs = (
+            MaintenanceWindow.objects.for_org(status_page.organization)
+            .filter(ends_at__gt=current)
+            .filter(Q(monitors__id__in=monitor_ids) | Q(monitors__isnull=True))
+            .distinct()
+            .order_by("starts_at")
+        )
     else:
         active_incidents = []
         past_incidents = []
+        maintenance_qs = (
+            MaintenanceWindow.objects.for_org(status_page.organization)
+            .filter(ends_at__gt=current, monitors__isnull=True)
+            .order_by("starts_at")
+        )
 
-    banner = compute_overall_banner(public_monitors)
+    scheduled_maintenance = []
+    for window in maintenance_qs:
+        scheduled_maintenance.append(
+            {
+                "window": window,
+                "is_active": window.is_active(now=current),
+            }
+        )
+
+    banner = compute_overall_banner(public_monitors, now=current)
 
     return {
         "status_page": status_page,
@@ -240,5 +265,6 @@ def build_public_status_context(status_page, now=None):
         "groups": groups,
         "active_incidents": active_incidents,
         "past_incidents": past_incidents,
+        "scheduled_maintenance": scheduled_maintenance,
         "generated_at": current,
     }

@@ -2,9 +2,15 @@ from dataclasses import dataclass
 from typing import Optional
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
-from incidents.models import Incident, MonitorPausePeriod
+from incidents.models import (
+    Incident,
+    IncidentUpdate,
+    MaintenanceWindow,
+    MonitorPausePeriod,
+)
 from monitors.models import Monitor
 
 EVENT_DOWN = "down"
@@ -107,6 +113,43 @@ def exit_maintenance(monitor: Monitor, now=None) -> Monitor:
     return monitor
 
 
+def is_monitor_in_maintenance(monitor: Monitor, now=None) -> bool:
+    if monitor.state == Monitor.STATE_MAINTENANCE:
+        return True
+    current = now or timezone.now()
+    return (
+        MaintenanceWindow.objects.filter(
+            organization_id=monitor.organization_id,
+            starts_at__lte=current,
+            ends_at__gt=current,
+        )
+        .filter(Q(monitors=monitor) | Q(monitors__isnull=True))
+        .exists()
+    )
+
+
+def post_incident_update(
+    incident: Incident, *, status: str, message: str, author=None, created_at=None
+) -> IncidentUpdate:
+    timestamp = created_at or timezone.now()
+    with transaction.atomic():
+        update = IncidentUpdate.objects.create(
+            incident=incident,
+            status=status,
+            message=message.strip(),
+            author=author,
+            created_at=timestamp,
+        )
+        incident.status = status
+        if status == Incident.STATUS_RESOLVED:
+            if incident.resolved_at is None:
+                incident.resolved_at = timestamp
+        else:
+            incident.resolved_at = None
+        incident.save(update_fields=["status", "resolved_at", "updated_at"])
+    return update
+
+
 def apply_check_outcome(
     monitor: Monitor,
     outcome,
@@ -123,7 +166,7 @@ def apply_check_outcome(
             new_state=previous_state,
         )
 
-    if previous_state == Monitor.STATE_MAINTENANCE:
+    if is_monitor_in_maintenance(monitor, now=checked_at):
         monitor.consecutive_failures = 0
         return StateTransitionResult(
             previous_state=previous_state,
@@ -144,6 +187,12 @@ def apply_check_outcome(
                 inc.status = Incident.STATUS_RESOLVED
                 inc.resolved_at = checked_at
                 inc.save(update_fields=["status", "resolved_at", "updated_at"])
+                IncidentUpdate.objects.create(
+                    incident=inc,
+                    status=Incident.STATUS_RESOLVED,
+                    message="The monitor is responding normally again.",
+                    created_at=checked_at,
+                )
                 if resolved_incident is None:
                     resolved_incident = inc
             return StateTransitionResult(
@@ -193,6 +242,12 @@ def apply_check_outcome(
             cause=outcome.cause[:255],
             status=Incident.STATUS_INVESTIGATING,
             started_at=checked_at,
+        )
+        IncidentUpdate.objects.create(
+            incident=incident,
+            status=Incident.STATUS_INVESTIGATING,
+            message=outcome.cause or "Two consecutive checks failed.",
+            created_at=checked_at,
         )
         return StateTransitionResult(
             previous_state=previous_state,

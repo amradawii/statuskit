@@ -1,0 +1,103 @@
+{% extends "dashboard_base.html" %}
+{% load statuskit_ui %}
+
+{% block title %}Schedule maintenance — StatusKit{% endblock %}
+
+{% block dashboard_content %}
+<div class="mx-auto max-w-3xl">
+  <a
+    href="{% url 'incidents:list' %}"
+    class="inline-flex items-center gap-2 text-[14px] font-medium text-stone-600 transition-colors duration-150 hover:text-violet-700"
+  >
+    {% icon "arrow-left" "w-[17px] h-[17px]" %}
+    <span>Back to incidents</span>
+  </a>
+
+  <div class="mt-3 sk-card overflow-hidden">
+    <div class="border-b border-stone-200 bg-stone-50/70 px-6 py-4">
+      <h1 class="text-[22px] font-semibold leading-tight text-stone-900">Schedule maintenance</h1>
+      <p class="mt-1 text-[14px] text-stone-600">
+        Planned maintenance appears on your status page, suppresses alerts, and is excluded from uptime calculations.
+      </p>
+    </div>
+
+    <form method="post" class="p-6 space-y-4">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-[14px] text-red-700">
+          {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+      {% endif %}
+
+      <div>
+        <label for="{{ form.title.id_for_label }}" class="block text-[14px] font-medium text-stone-900">
+          {{ form.title.label }}
+        </label>
+        <div class="mt-1.5">{{ form.title }}</div>
+        {% for error in form.title.errors %}
+          <p class="mt-1 text-[13px] text-red-600">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label for="{{ form.starts_at.id_for_label }}" class="block text-[14px] font-medium text-stone-900">
+            {{ form.starts_at.label }}
+          </label>
+          <div class="mt-1.5">{{ form.starts_at }}</div>
+          {% for error in form.starts_at.errors %}
+            <p class="mt-1 text-[13px] text-red-600">{{ error }}</p>
+          {% endfor %}
+        </div>
+
+        <div>
+          <label for="{{ form.ends_at.id_for_label }}" class="block text-[14px] font-medium text-stone-900">
+            {{ form.ends_at.label }}
+          </label>
+          <div class="mt-1.5">{{ form.ends_at }}</div>
+          {% for error in form.ends_at.errors %}
+            <p class="mt-1 text-[13px] text-red-600">{{ error }}</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div>
+        <label for="{{ form.description.id_for_label }}" class="block text-[14px] font-medium text-stone-900">
+          {{ form.description.label }}
+        </label>
+        <div class="mt-1.5">{{ form.description }}</div>
+        {% for error in form.description.errors %}
+          <p class="mt-1 text-[13px] text-red-600">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <div>
+        <span class="block text-[14px] font-medium text-stone-900">
+          {{ form.monitors.label }}
+        </span>
+        {% if form.monitors.field.queryset.exists %}
+          <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {% for checkbox in form.monitors %}
+              <label class="flex cursor-pointer items-center gap-2.5 rounded-lg border border-stone-200 bg-stone-50/50 px-3 py-2 text-[14px] text-stone-800 transition-colors duration-150 hover:border-stone-300 hover:bg-white">
+                {{ checkbox.tag }}
+                <span class="truncate">{{ checkbox.choice_label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="mt-1.5 text-[13px] text-stone-500">No monitors created yet.</p>
+        {% endif %}
+        {% for error in form.monitors.errors %}
+          <p class="mt-1 text-[13px] text-red-600">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2.5 border-t border-stone-200 pt-4">
+        <a href="{% url 'incidents:list' %}" class="sk-btn-secondary h-10 px-4">Cancel</a>
+        <button type="submit" class="sk-btn-primary h-10 px-5 text-[14px]">Schedule maintenance</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

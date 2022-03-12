@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
@@ -91,3 +93,65 @@ class MonitorPausePeriod(models.Model):
 
     def __str__(self):
         return f"{self.monitor.name} paused at {self.started_at:%Y-%m-%d %H:%M}"
+
+
+class IncidentUpdate(models.Model):
+    incident = models.ForeignKey(
+        Incident,
+        on_delete=models.CASCADE,
+        related_name="updates",
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Incident.STATUS_CHOICES,
+    )
+    message = models.TextField()
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="incident_updates",
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"{self.incident.title} — {self.get_status_display()}"
+
+
+class MaintenanceWindow(OrganizationScopedModel):
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True, default="")
+    monitors = models.ManyToManyField(
+        "monitors.Monitor",
+        related_name="maintenance_windows",
+        blank=True,
+    )
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-starts_at", "-id"]
+        indexes = [
+            models.Index(fields=["organization", "starts_at", "ends_at"]),
+        ]
+
+    def __str__(self):
+        return f"{self.title} ({self.starts_at:%Y-%m-%d %H:%M} UTC)"
+
+    def clean(self):
+        super().clean()
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            raise ValidationError({"ends_at": "End time must be after the start time."})
+
+    def is_active(self, now=None):
+        current = now or timezone.now()
+        return self.starts_at <= current < self.ends_at
+
+    def is_upcoming(self, now=None):
+        current = now or timezone.now()
+        return current < self.starts_at

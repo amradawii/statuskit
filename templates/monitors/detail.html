@@ -216,7 +216,12 @@
             </span>
             <div class="min-w-0">
               <p class="text-[15px] font-medium text-stone-900">
-                {{ incident.title }}
+                <a
+                  href="{% url 'incidents:detail' incident.pk %}"
+                  class="transition-colors duration-150 hover:text-violet-700"
+                >
+                  {{ incident.title }}
+                </a>
                 <span class="ml-1.5 text-[13px] font-normal text-stone-600">
                   ({{ incident.get_status_display }})
                 </span>

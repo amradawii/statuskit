@@ -4,11 +4,17 @@
 {% block title %}Incidents — {{ current_org.name }} — StatusKit{% endblock %}
 
 {% block dashboard_content %}
-<div>
-  <h1 class="text-[25px] font-semibold leading-tight text-stone-900">Incidents</h1>
-  <p class="mt-0.5 text-[14px] text-stone-600">
-    Automatically opened after two consecutive failed checks and resolved when checks pass again.
-  </p>
+<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+  <div>
+    <h1 class="text-[25px] font-semibold leading-tight text-stone-900">Incidents</h1>
+    <p class="mt-0.5 text-[14px] text-stone-600">
+      Track outages, post timeline updates, and schedule planned maintenance.
+    </p>
+  </div>
+  <a href="{% url 'incidents:maintenance_create' %}" class="sk-btn-secondary h-10 px-4">
+    {% icon "wrench" "w-[16px] h-[16px]" %}
+    <span>Schedule maintenance</span>
+  </a>
 </div>
 
 <section class="mt-6" aria-label="Open incidents">
@@ -26,12 +32,20 @@
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-red-100 bg-red-50/45 px-5 py-3">
             <div class="flex flex-wrap items-center gap-2.5 min-w-0">
               <span class="text-red-600 shrink-0">{% icon "x-circle" "w-[18px] h-[18px]" %}</span>
-              <h3 class="text-[16px] font-semibold text-stone-900">{{ incident.title }}</h3>
+              <a
+                href="{% url 'incidents:detail' incident.pk %}"
+                class="text-[16px] font-semibold text-stone-900 transition-colors duration-150 hover:text-violet-700"
+              >
+                {{ incident.title }}
+              </a>
               <span class="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-2.5 py-0.5 text-[13px] font-medium text-red-700">
                 <span class="h-1.5 w-1.5 rounded-full bg-red-600" aria-hidden="true"></span>
                 <span>{{ incident.get_status_display }}</span>
               </span>
             </div>
+            <a href="{% url 'incidents:detail' incident.pk %}" class="sk-btn-secondary h-9 px-3 text-[13px] shrink-0">
+              Post update
+            </a>
           </div>
           <div class="px-5 py-3.5">
             {% if incident.cause %}
@@ -39,7 +53,8 @@
             {% endif %}
             <p class="mt-1.5 font-mono text-[13px] text-stone-500">
               Started {{ incident.started_at|date:"M j, Y H:i" }} UTC &middot;
-              Ongoing for {{ incident.duration_display }}
+              Ongoing for {{ incident.duration_display }} &middot;
+              {{ incident.updates.count }} update{{ incident.updates.count|pluralize }}
             </p>
           </div>
         </article>
@@ -62,6 +77,50 @@
   {% endif %}
 </section>
 
+{# Scheduled maintenance windows #}
+<section class="mt-7" aria-label="Scheduled maintenance">
+  <div class="flex items-center justify-between">
+    <h2 class="text-[18px] font-semibold text-stone-900">Scheduled maintenance</h2>
+  </div>
+  {% if maintenance_windows %}
+    <div class="mt-3 space-y-3">
+      {% for window in maintenance_windows %}
+        <article class="overflow-hidden rounded-xl border border-blue-200/80 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 bg-blue-50/45 px-5 py-3">
+            <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+              <span class="text-blue-600 shrink-0">{% icon "wrench" "w-[18px] h-[18px]" %}</span>
+              <p class="text-[16px] font-semibold text-stone-900">{{ window.title }}</p>
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-white px-2.5 py-0.5 text-[13px] font-medium text-blue-700">
+                <span class="h-1.5 w-1.5 rounded-full bg-blue-600" aria-hidden="true"></span>
+                <span>Scheduled</span>
+              </span>
+            </div>
+            <form method="post" action="{% url 'incidents:maintenance_delete' window.pk %}" class="shrink-0">
+              {% csrf_token %}
+              <button type="submit" class="sk-btn-danger h-9 px-3 text-[13px]">
+                {% icon "trash" "w-[15px] h-[15px]" %}
+                <span>Cancel</span>
+              </button>
+            </form>
+          </div>
+          <div class="px-5 py-3.5">
+            {% if window.description %}
+              <p class="text-[14px] text-stone-700">{{ window.description }}</p>
+            {% endif %}
+            <p class="mt-1.5 font-mono text-[13px] text-stone-500">
+              {{ window.starts_at|date:"M j, Y H:i" }} &ndash; {{ window.ends_at|date:"M j, Y H:i" }} UTC
+            </p>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="mt-3 sk-card px-5 py-5 text-[14px] text-stone-600">
+      No upcoming or active maintenance windows scheduled.
+    </div>
+  {% endif %}
+</section>
+
 <section class="mt-7" aria-label="Resolved incidents">
   <h2 class="text-[18px] font-semibold text-stone-900">Recent resolved incidents</h2>
 
@@ -75,7 +134,12 @@
                 {% icon "check-circle" "w-[18px] h-[18px]" %}
               </div>
               <div class="min-w-0">
-                <p class="text-[15px] font-semibold text-stone-900">{{ incident.title }}</p>
+                <a
+                  href="{% url 'incidents:detail' incident.pk %}"
+                  class="text-[15px] font-semibold text-stone-900 transition-colors duration-150 hover:text-violet-700"
+                >
+                  {{ incident.title }}
+                </a>
                 {% if incident.cause %}
                   <p class="mt-0.5 text-[14px] text-stone-600">{{ incident.cause }}</p>
                 {% endif %}

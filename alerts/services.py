@@ -7,7 +7,7 @@ from django.utils import timezone
 from alerts.models import AlertLog
 from checks.runners import ssl_days_remaining
 from incidents.models import Incident
-from incidents.services import EVENT_DOWN, EVENT_RECOVERED
+from incidents.services import EVENT_DOWN, EVENT_RECOVERED, is_monitor_in_maintenance
 from monitors.models import Monitor
 
 SSL_WARNING_THRESHOLDS = (14, 7, 1)
@@ -131,14 +131,16 @@ def send_ssl_expiry_warning(monitor: Monitor, threshold: int, now=None) -> bool:
         return False
     if monitor.ssl_expires_at is None:
         return False
-    if monitor.state in (Monitor.STATE_PAUSED, Monitor.STATE_MAINTENANCE):
+    current = now or timezone.now()
+    if monitor.state == Monitor.STATE_PAUSED or is_monitor_in_maintenance(
+        monitor, now=current
+    ):
         return False
 
     recipients = get_organization_alert_recipients(monitor.organization)
     if not recipients:
         return False
 
-    current = now or timezone.now()
     days_left = ssl_days_remaining(monitor.ssl_expires_at, now=current)
     if days_left is None or days_left < 0:
         return False

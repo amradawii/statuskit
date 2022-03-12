@@ -7,7 +7,12 @@ from django.utils import timezone
 from alerts.services import get_ssl_warning_threshold
 from alerts.tasks import send_incident_alert_task, send_ssl_expiry_warning_task
 from checks.runners import execute_check, record_check_result
-from incidents.services import EVENT_DOWN, EVENT_RECOVERED, apply_check_outcome
+from incidents.services import (
+    EVENT_DOWN,
+    EVENT_RECOVERED,
+    apply_check_outcome,
+    is_monitor_in_maintenance,
+)
 from monitors.models import Monitor
 
 CONFIRMATION_RECHECK_DELAY_SECONDS = 20
@@ -143,9 +148,10 @@ def run_check_for_monitor(
                 )
             )
 
-        if locked_monitor.ssl_expires_at is not None and locked_monitor.state not in (
-            Monitor.STATE_PAUSED,
-            Monitor.STATE_MAINTENANCE,
+        if (
+            locked_monitor.ssl_expires_at is not None
+            and locked_monitor.state != Monitor.STATE_PAUSED
+            and not is_monitor_in_maintenance(locked_monitor, now=checked_at)
         ):
             threshold = get_ssl_warning_threshold(
                 locked_monitor.ssl_expires_at, now=checked_at

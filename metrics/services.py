@@ -8,7 +8,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from checks.models import CheckResult
-from incidents.models import Incident, MonitorPausePeriod
+from incidents.models import Incident, MaintenanceWindow, MonitorPausePeriod
 from metrics.models import DailyRollup
 from monitors.models import Monitor
 
@@ -92,7 +92,16 @@ def get_maintenance_intervals(
     monitor: Monitor, window_start: datetime, window_end: datetime
 ) -> List[Interval]:
     """Return scheduled maintenance intervals for a monitor in a window."""
-    return []
+    windows = (
+        MaintenanceWindow.objects.filter(
+            organization_id=monitor.organization_id,
+            starts_at__lt=window_end,
+            ends_at__gt=window_start,
+        )
+        .filter(Q(monitors=monitor) | Q(monitors__isnull=True))
+        .distinct()
+    )
+    return [(w.starts_at, w.ends_at) for w in windows]
 
 
 def _load_incident_intervals(
