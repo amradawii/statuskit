@@ -67,3 +67,32 @@ class StatusComponent(models.Model):
             raise ValidationError(
                 "You can only add monitors from your own organization."
             )
+
+
+class Subscriber(models.Model):
+    status_page = models.ForeignKey(
+        StatusPage,
+        on_delete=models.CASCADE,
+        related_name="subscribers",
+    )
+    email = models.EmailField()
+    is_confirmed = models.BooleanField(default=False)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    unsubscribed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["status_page", "email"],
+                name="unique_subscriber_per_status_page",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.email} ({self.status_page.slug})"
+
+    @property
+    def is_active(self):
+        return self.is_confirmed and self.unsubscribed_at is None

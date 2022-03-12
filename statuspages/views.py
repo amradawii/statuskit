@@ -1,14 +1,22 @@
 from django.contrib import messages
+from django.core import signing
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import org_login_required
-from statuspages.forms import StatusComponentForm, StatusPageForm
-from statuspages.models import StatusComponent, StatusPage
+from statuspages.forms import StatusComponentForm, StatusPageForm, SubscribeForm
+from statuspages.models import StatusComponent, StatusPage, Subscriber
 from statuspages.services import (
     build_public_status_context,
     get_or_create_org_status_page,
+)
+from statuspages.subscribers import (
+    confirm_subscriber,
+    subscribe_email,
+    unsubscribe_subscriber,
+    verify_confirm_token,
+    verify_unsubscribe_token,
 )
 
 
@@ -19,7 +27,123 @@ def public_status_page(request, slug):
         is_published=True,
     )
     context = build_public_status_context(status_page)
+    context["subscribe_form"] = SubscribeForm()
     return render(request, "statuspages/public.html", context)
+
+
+@require_POST
+def public_status_subscribe(request, slug):
+    status_page = get_object_or_404(
+        StatusPage.objects.select_related("organization"),
+        slug=slug,
+        is_published=True,
+    )
+    form = SubscribeForm(request.POST)
+    if form.is_valid():
+        subscribe_email(status_page, form.cleaned_data["email"], request=request)
+        messages.success(
+            request,
+            "Check your inbox and click the confirmation link to receive updates.",
+        )
+        return redirect("public_status_page", slug=status_page.slug)
+
+    context = build_public_status_context(status_page)
+    context["subscribe_form"] = form
+    return render(request, "statuspages/public.html", context, status=400)
+
+
+def public_status_confirm(request, slug, token):
+    status_page = get_object_or_404(
+        StatusPage.objects.select_related("organization"),
+        slug=slug,
+        is_published=True,
+    )
+    try:
+        subscriber = verify_confirm_token(token, status_page)
+    except signing.SignatureExpired:
+        return render(
+            request,
+            "statuspages/subscription_result.html",
+            {
+                "status_page": status_page,
+                "ok": False,
+                "heading": "Confirmation link expired",
+                "detail": (
+                    "This confirmation link has expired. Please subscribe again on "
+                    "the status page to request a fresh link."
+                ),
+            },
+            status=400,
+        )
+    except signing.BadSignature:
+        return render(
+            request,
+            "statuspages/subscription_result.html",
+            {
+                "status_page": status_page,
+                "ok": False,
+                "heading": "Invalid confirmation link",
+                "detail": (
+                    "This confirmation link is not valid. Please check the link in "
+                    "your email or subscribe again."
+                ),
+            },
+            status=400,
+        )
+
+    confirm_subscriber(subscriber)
+    return render(
+        request,
+        "statuspages/subscription_result.html",
+        {
+            "status_page": status_page,
+            "ok": True,
+            "heading": "Subscription confirmed",
+            "detail": (
+                f"{subscriber.email} will now receive incident updates for "
+                f"{status_page.title}."
+            ),
+        },
+    )
+
+
+def public_status_unsubscribe(request, slug, token):
+    status_page = get_object_or_404(
+        StatusPage.objects.select_related("organization"),
+        slug=slug,
+    )
+    try:
+        subscriber = verify_unsubscribe_token(token, status_page)
+    except signing.BadSignature:
+        return render(
+            request,
+            "statuspages/subscription_result.html",
+            {
+                "status_page": status_page,
+                "ok": False,
+                "heading": "Invalid unsubscribe link",
+                "detail": (
+                    "This unsubscribe link is not valid. Please use the link from "
+                    "a recent status email."
+                ),
+            },
+            status=400,
+        )
+
+    unsubscribe_subscriber(subscriber)
+    return render(
+        request,
+        "statuspages/subscription_result.html",
+        {
+            "status_page": status_page,
+            "ok": True,
+            "heading": "You have been unsubscribed",
+            "detail": (
+                f"{subscriber.email} will no longer receive updates from "
+                f"{status_page.title}."
+            ),
+        },
+    )
 
 
 @org_login_required
@@ -81,3 +205,37 @@ def status_component_remove(request, pk):
     component.delete()
     messages.success(request, f'"{label}" was removed from your status page.')
     return redirect("statuspages:manage")
+
+
+@org_login_required
+def subscriber_list(request):
+    status_page = get_or_create_org_status_page(request.organization)
+    subscribers = list(status_page.subscribers.all())
+    confirmed_count = sum(1 for s in subscribers if s.is_active)
+    pending_count = sum(
+        1 for s in subscribers if not s.is_confirmed and s.unsubscribed_at is None
+    )
+    return render(
+        request,
+        "statuspages/subscribers.html",
+        {
+            "status_page": status_page,
+            "subscribers": subscribers,
+            "confirmed_count": confirmed_count,
+            "pending_count": pending_count,
+            "nav_section": "subscribers",
+        },
+    )
+
+
+@org_login_required
+@require_POST
+def subscriber_remove(request, pk):
+    status_page = get_or_create_org_status_page(request.organization)
+    subscriber = Subscriber.objects.filter(pk=pk, status_page=status_page).first()
+    if subscriber is None:
+        raise Http404("The requested subscriber was not found.")
+    email = subscriber.email
+    subscriber.delete()
+    messages.success(request, f"{email} was removed from subscribers.")
+    return redirect("statuspages:subscribers")

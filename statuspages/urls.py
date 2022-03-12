@@ -12,4 +12,10 @@ urlpatterns = [
         views.status_component_remove,
         name="component_remove",
     ),
+    path("subscribers/", views.subscriber_list, name="subscribers"),
+    path(
+        "subscribers/<int:pk>/remove/",
+        views.subscriber_remove,
+        name="subscriber_remove",
+    ),
 ]

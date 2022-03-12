@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:24px;background-color:#fafaf9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1c1917;">
+  <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e7e5e4;border-radius:12px;overflow:hidden;">
+    <div style="padding:18px 24px;border-bottom:1px solid #e7e5e4;border-top:3px solid #6d28d9;background:#f5f3ff;">
+      <p style="margin:0;font-size:13px;font-weight:600;color:#6d28d9;text-transform:uppercase;letter-spacing:0.04em;">{{ status_label }}</p>
+      <h1 style="margin:6px 0 0;font-size:20px;font-weight:600;color:#1c1917;">{{ incident.title }}</h1>
+    </div>
+    <div style="padding:20px 24px;font-size:15px;line-height:1.5;color:#1c1917;">
+      <p style="margin:0 0 16px;">{{ message_text }}</p>
+      <p style="margin:0 0 16px;">
+        <a href="{{ page_url }}" style="color:#6d28d9;font-weight:500;">View status page</a>
+      </p>
+      <p style="margin:16px 0 0;padding-top:12px;border-top:1px solid #e7e5e4;font-size:13px;color:#57534e;">
+        You are receiving this because you subscribed to {{ status_page.title }}.
+        <a href="{{ unsubscribe_url }}" style="color:#6d28d9;">Unsubscribe</a>
+      </p>
+    </div>
+  </div>
+</body>
+</html>

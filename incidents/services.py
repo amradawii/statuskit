@@ -147,6 +147,13 @@ def post_incident_update(
         else:
             incident.resolved_at = None
         incident.save(update_fields=["status", "resolved_at", "updated_at"])
+        from statuspages.tasks import notify_subscribers_task
+
+        transaction.on_commit(
+            lambda iid=incident.id, uid=update.id: notify_subscribers_task.delay(
+                iid, uid
+            )
+        )
     return update
 
 

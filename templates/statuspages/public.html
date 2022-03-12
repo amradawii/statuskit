@@ -21,6 +21,19 @@
       </div>
     </header>
 
+    {% if messages %}
+      <div class="mt-6 space-y-2">
+        {% for message in messages %}
+          <div class="flex items-center gap-2.5 rounded-xl border border-stone-200 bg-white px-4 py-3 text-[14px] text-stone-800 shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
+            <span class="text-violet-700 shrink-0">
+              {% icon "check-circle" "w-[17px] h-[17px]" %}
+            </span>
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
     {# Overall status banner (subtle tinted surface + white bordered status pill, zero top stripe) #}
     <section class="mt-6" aria-label="Overall system status">
       {% if banner.color == "green" %}
@@ -268,6 +281,37 @@
             No incidents reported in the last 14 days.
           </p>
         {% endif %}
+      </div>
+    </section>
+
+    {# Subscribe to updates #}
+    <section class="mt-10 sk-card p-6" aria-label="Subscribe to status updates">
+      <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="text-violet-700">{% icon "mail" "w-5 h-5" %}</span>
+            <h2 class="text-[19px] font-semibold text-stone-900">Subscribe to updates</h2>
+          </div>
+          <p class="mt-1 text-[14px] text-stone-600">
+            Get email notifications when incidents open or updates are posted. Double opt-in, unsubscribe anytime.
+          </p>
+        </div>
+
+        <form
+          method="post"
+          action="{% url 'public_status_subscribe' status_page.slug %}"
+          class="flex w-full flex-col gap-2.5 sm:flex-row md:w-auto"
+        >
+          {% csrf_token %}
+          <label for="{{ subscribe_form.email.id_for_label }}" class="sr-only">Email address</label>
+          <div class="sm:w-64">
+            {{ subscribe_form.email }}
+            {% for error in subscribe_form.email.errors %}
+              <p class="mt-1 text-[13px] text-red-600">{{ error }}</p>
+            {% endfor %}
+          </div>
+          <button type="submit" class="sk-btn-primary shrink-0">Subscribe</button>
+        </form>
       </div>
     </section>
 

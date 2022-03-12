@@ -166,3 +166,4 @@ CELERY_BEAT_SCHEDULE = {
 }
 
 STATUSKIT_REGION = os.environ.get("STATUSKIT_REGION", "default")
+STATUSKIT_SITE_URL = os.environ.get("STATUSKIT_SITE_URL", "http://127.0.0.1:8000")

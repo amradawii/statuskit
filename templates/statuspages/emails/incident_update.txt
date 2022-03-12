@@ -1,0 +1,9 @@
+{{ status_page.title }} — {{ status_label }}: {{ incident.title }}
+
+{{ message_text }}
+
+View live status page:
+{{ page_url }}
+
+Unsubscribe from future updates:
+{{ unsubscribe_url }}

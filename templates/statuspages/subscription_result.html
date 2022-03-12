@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load statuskit_ui %}
+
+{% block title %}{{ heading }} — {{ status_page.title }}{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex items-center justify-center bg-stone-50 px-4 py-12">
+  <div class="w-full max-w-md overflow-hidden rounded-xl border {% if ok %}border-green-200/80{% else %}border-red-200/80{% endif %} bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
+    <div class="flex items-center justify-between gap-3 border-b {% if ok %}border-green-100 bg-green-50/45{% else %}border-red-100 bg-red-50/45{% endif %} px-6 py-4">
+      <div class="flex items-center gap-2.5">
+        <span class="{% if ok %}text-green-600{% else %}text-red-600{% endif %}">
+          {% if ok %}
+            {% icon "check-circle" "w-5 h-5" %}
+          {% else %}
+            {% icon "x-circle" "w-5 h-5" %}
+          {% endif %}
+        </span>
+        <span class="text-[14px] font-medium text-stone-700">{{ status_page.title }}</span>
+      </div>
+      <span class="inline-flex items-center gap-1.5 rounded-full border bg-white px-2.5 py-0.5 text-[13px] font-medium {% if ok %}border-green-200 text-green-700{% else %}border-red-200 text-red-700{% endif %}">
+        <span class="h-1.5 w-1.5 rounded-full {% if ok %}bg-green-600{% else %}bg-red-600{% endif %}" aria-hidden="true"></span>
+        <span>{% if ok %}Confirmed{% else %}Invalid{% endif %}</span>
+      </span>
+    </div>
+    <div class="p-6">
+      <h1 class="text-[22px] font-semibold text-stone-900">{{ heading }}</h1>
+      <p class="mt-2.5 text-[15px] text-stone-600">{{ detail }}</p>
+      <div class="mt-6">
+        <a href="{% url 'public_status_page' status_page.slug %}" class="sk-btn-secondary">
+          {% icon "arrow-left" "w-[17px] h-[17px]" %}
+          <span>Back to {{ status_page.title }}</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

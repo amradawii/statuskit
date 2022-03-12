@@ -62,3 +62,16 @@ class StatusComponentForm(forms.ModelForm):
         self.fields["monitor"].queryset = Monitor.objects.for_org(
             status_page.organization
         ).exclude(id__in=existing_ids)
+
+
+class SubscribeForm(forms.Form):
+    email = forms.EmailField(
+        label="Email address",
+        widget=forms.EmailInput(
+            attrs={
+                "class": "sk-input",
+                "placeholder": "you@company.com",
+                "autocomplete": "email",
+            }
+        ),
+    )

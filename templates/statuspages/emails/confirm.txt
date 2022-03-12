@@ -1,0 +1,7 @@
+Confirm your email subscription to {{ status_page.title }}.
+
+Click the link below to start receiving incident notifications:
+{{ confirm_url }}
+
+If you did not request this subscription, you can ignore this message or unsubscribe here:
+{{ unsubscribe_url }}

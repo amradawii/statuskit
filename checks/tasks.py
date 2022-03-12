@@ -14,6 +14,7 @@ from incidents.services import (
     is_monitor_in_maintenance,
 )
 from monitors.models import Monitor
+from statuspages.tasks import notify_subscribers_task
 
 CONFIRMATION_RECHECK_DELAY_SECONDS = 20
 DISPATCH_BATCH_SIZE = 100
@@ -146,6 +147,9 @@ def run_check_for_monitor(
                 lambda iid=transition.incident.id, ev=transition.event: (
                     send_incident_alert_task.delay(iid, ev)
                 )
+            )
+            transaction.on_commit(
+                lambda iid=transition.incident.id: notify_subscribers_task.delay(iid)
             )
 
         if (
