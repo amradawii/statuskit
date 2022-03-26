@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import org_login_required
+from statuskit.ratelimit import rate_limit
 from statuspages.forms import StatusComponentForm, StatusPageForm, SubscribeForm
 from statuspages.models import StatusComponent, StatusPage, Subscriber
 from statuspages.services import (
@@ -32,6 +33,7 @@ def public_status_page(request, slug):
 
 
 @require_POST
+@rate_limit("subscribe", limit=5, window_seconds=60)
 def public_status_subscribe(request, slug):
     status_page = get_object_or_404(
         StatusPage.objects.select_related("organization"),

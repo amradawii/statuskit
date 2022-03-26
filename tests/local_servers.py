@@ -46,6 +46,12 @@ class LocalTestHTTPHandler(BaseHTTPRequestHandler):
             self._send(302, "", headers={"Location": "/redirect-loop"})
         elif self.path == "/redirect-ok":
             self._send(302, "", headers={"Location": "/ok"})
+        elif self.path == "/redirect-private":
+            self._send(
+                302,
+                "",
+                headers={"Location": "http://169.254.169.254/latest/meta-data/"},
+            )
         elif self.path == "/maintenance-banner":
             self._send(200, "Scheduled maintenance in progress")
         else:

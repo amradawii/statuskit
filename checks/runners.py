@@ -16,6 +16,7 @@ from httpcore.backends.sync import SyncBackend, SyncStream
 
 from checks.causes import cause_for_exception, cause_for_http_status, cause_for_keyword
 from checks.models import CheckResult
+from checks.safety import validate_ip_address
 from monitors.models import Monitor
 
 USER_AGENT = "StatusKit/1.0"
@@ -244,7 +245,9 @@ def run_http_check(
     backend = TimedSyncBackend(
         timings=timings,
         resolver=resolver,
-        ip_validator=ip_validator,
+        ip_validator=(
+            ip_validator if ip_validator is not None else validate_ip_address
+        ),
     )
     transport = CheckHTTPTransport(network_backend=backend, verify=verify)
     timeout = httpx.Timeout(float(monitor.timeout_seconds))
@@ -377,7 +380,9 @@ def run_ssl_check(
             timeout=timeout,
             timings=timings,
             resolver=resolver,
-            ip_validator=ip_validator,
+            ip_validator=(
+                ip_validator if ip_validator is not None else validate_ip_address
+            ),
         )
         ssl_context = _build_ssl_context(verify=verify)
         tls_start = time.monotonic()
@@ -447,7 +452,9 @@ def run_tcp_check(
             timeout=timeout,
             timings=timings,
             resolver=resolver,
-            ip_validator=ip_validator,
+            ip_validator=(
+                ip_validator if ip_validator is not None else validate_ip_address
+            ),
         )
         total_ms = int(round((time.monotonic() - start) * 1000))
     except Exception as exc:

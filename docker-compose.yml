@@ -18,6 +18,8 @@ x-app-env: &app-env
   EMAIL_PORT: ${EMAIL_PORT:-1025}
   DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-StatusKit <alerts@statuskit.local>}
   STATUSKIT_REGION: ${STATUSKIT_REGION:-default}
+  STATUSKIT_SITE_URL: ${STATUSKIT_SITE_URL:-http://127.0.0.1:8000}
+  ALLOW_PRIVATE_TARGETS: ${ALLOW_PRIVATE_TARGETS:-false}
 
 services:
   postgres:

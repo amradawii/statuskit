@@ -5,6 +5,7 @@ from django.db import models
 from django.utils import timezone
 
 from accounts.models import OrganizationScopedModel
+from checks.safety import BlockedTargetError, validate_target_hostname
 
 
 def parse_host_and_port(target, default_port=None):
@@ -218,6 +219,16 @@ class Monitor(OrganizationScopedModel):
                         "Enter a host and port between 1 and 65535 "
                         "(for example, example.com:5432)."
                     )
+
+        if "target" not in errors:
+            try:
+                host, _ = self.parsed_host_port()
+                if host:
+                    validate_target_hostname(host)
+            except BlockedTargetError as exc:
+                errors["target"] = str(exc)
+            except ValueError:
+                pass
 
         if errors:
             raise ValidationError(errors)

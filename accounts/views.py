@@ -6,8 +6,10 @@ from django.views.decorators.http import require_POST
 
 from accounts.decorators import org_login_required
 from accounts.forms import LoginForm, OrganizationSettingsForm, SignupForm
+from statuskit.ratelimit import rate_limit
 
 
+@rate_limit("signup", limit=5, window_seconds=60)
 def signup_view(request):
     if request.user.is_authenticated:
         return redirect("home")
@@ -25,6 +27,7 @@ def signup_view(request):
     return render(request, "accounts/signup.html", {"form": form})
 
 
+@rate_limit("login", limit=10, window_seconds=60)
 def login_view(request):
     if request.user.is_authenticated:
         return redirect("home")

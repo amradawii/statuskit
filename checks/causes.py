@@ -4,6 +4,8 @@ import ssl
 
 import httpx
 
+from checks.safety import BlockedTargetError
+
 
 def _iter_exception_chain(exc):
     seen = set()
@@ -51,6 +53,10 @@ def cause_for_ssl_error(exc):
 
 def cause_for_exception(exc, timeout_seconds=None):
     chain = list(_iter_exception_chain(exc))
+
+    for err in chain:
+        if isinstance(err, BlockedTargetError):
+            return str(err)
 
     for err in chain:
         if isinstance(err, httpx.TooManyRedirects):
