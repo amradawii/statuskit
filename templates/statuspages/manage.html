@@ -24,13 +24,40 @@
   {% endif %}
 </div>
 
-{# Full-width Page details card #}
+{# Full-width Page details & branding card #}
 <section class="mt-5 sk-card overflow-hidden">
-  <div class="border-b border-stone-200 bg-stone-50/70 px-6 py-4">
-    <h2 class="text-[18px] font-semibold text-stone-900">Page details</h2>
+  <div class="flex flex-col gap-4 border-b border-stone-200 bg-stone-50/70 px-6 py-4 lg:flex-row lg:items-center lg:justify-between">
+    <div>
+      <h2 class="text-[18px] font-semibold text-stone-900">Page details &amp; branding</h2>
+      <p class="mt-0.5 text-[13px] text-stone-600">
+        Accent {{ status_page.accent_color }} &middot; contrast {{ contrast_ratio }}:1 on white (WCAG AA)
+      </p>
+    </div>
+
+    {# Compact live branding preview strip #}
+    <div class="flex items-center justify-between gap-4 rounded-xl border border-stone-200 bg-white px-4 py-2.5 lg:min-w-[340px]">
+      <div class="flex items-center gap-2.5 min-w-0">
+        {% if status_page.logo_filename %}
+          <img
+            src="{% url 'statuspage_logo' status_page.logo_filename %}"
+            alt="{{ status_page.title }} logo"
+            class="h-7 w-auto max-w-[110px] rounded object-contain"
+          >
+        {% else %}
+          {% statuskit_logo "w-7 h-7" status_page.accent_color %}
+        {% endif %}
+        <span class="truncate text-[14px] font-semibold text-stone-900">{{ status_page.title }}</span>
+      </div>
+      <span
+        class="inline-flex h-7 shrink-0 items-center rounded-md px-2.5 text-[13px] font-medium text-white"
+        style="background-color: {{ status_page.accent_color }};"
+      >
+        Subscribe
+      </span>
+    </div>
   </div>
 
-  <form method="post" class="p-6 space-y-4">
+  <form method="post" enctype="multipart/form-data" class="p-6 space-y-4">
     {% csrf_token %}
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -66,6 +93,37 @@
       {% for error in form.description.errors %}
         <p class="mt-1 text-[13px] text-red-600">{{ error }}</p>
       {% endfor %}
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div>
+        <label for="{{ form.logo.id_for_label }}" class="block text-[14px] font-medium text-stone-900">
+          {{ form.logo.label }}
+        </label>
+        <div class="mt-1.5">{{ form.logo }}</div>
+        {% for error in form.logo.errors %}
+          <p class="mt-1 text-[13px] text-red-600">{{ error }}</p>
+        {% endfor %}
+        {% if form.remove_logo %}
+          <label class="mt-2.5 inline-flex items-center gap-2.5 text-[14px] font-medium text-stone-700">
+            {{ form.remove_logo }}
+            <span>{{ form.remove_logo.label }}</span>
+          </label>
+        {% endif %}
+      </div>
+
+      <div>
+        <label for="{{ form.accent_color.id_for_label }}" class="block text-[14px] font-medium text-stone-900">
+          {{ form.accent_color.label }}
+        </label>
+        <div class="mt-1.5">{{ form.accent_color }}</div>
+        {% if form.accent_color.help_text %}
+          <p class="mt-1 text-[13px] text-stone-500">{{ form.accent_color.help_text }}</p>
+        {% endif %}
+        {% for error in form.accent_color.errors %}
+          <p class="mt-1 text-[13px] text-red-600">{{ error }}</p>
+        {% endfor %}
+      </div>
     </div>
 
     <div class="flex flex-col gap-4 border-t border-stone-200 pt-4 sm:flex-row sm:items-center sm:justify-between">

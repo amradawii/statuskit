@@ -1,11 +1,16 @@
+import re
+from pathlib import Path
+
+from django.conf import settings
 from django.contrib import messages
 from django.core import signing
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from accounts.decorators import org_login_required
 from statuskit.ratelimit import rate_limit
+from statuspages.branding import contrast_ratio_on_white
 from statuspages.forms import StatusComponentForm, StatusPageForm, SubscribeForm
 from statuspages.models import StatusComponent, StatusPage, Subscriber
 from statuspages.services import (
@@ -19,6 +24,36 @@ from statuspages.subscribers import (
     verify_confirm_token,
     verify_unsubscribe_token,
 )
+
+SAFE_LOGO_FILENAME_RE = re.compile(r"^[0-9a-f]{32}\.(png|jpg|jpeg|webp)$")
+LOGO_CONTENT_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
+
+
+@require_GET
+def serve_statuspage_logo(request, filename):
+    """Locked-down media view serving validated raster logos only."""
+    if not SAFE_LOGO_FILENAME_RE.match(filename):
+        raise Http404("Logo not found.")
+
+    logos_dir = (Path(settings.MEDIA_ROOT) / "statuspage_logos").resolve()
+    target_path = (logos_dir / filename).resolve()
+    if target_path.parent != logos_dir or not target_path.is_file():
+        raise Http404("Logo not found.")
+
+    content_type = LOGO_CONTENT_TYPES.get(target_path.suffix.lower())
+    if not content_type:
+        raise Http404("Logo not found.")
+
+    response = HttpResponse(target_path.read_bytes(), content_type=content_type)
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Content-Security-Policy"] = "default-src 'none'"
+    response["Cache-Control"] = "public, max-age=86400"
+    return response
 
 
 def public_status_page(request, slug):
@@ -152,9 +187,11 @@ def public_status_unsubscribe(request, slug, token):
 def status_page_manage(request):
     status_page = get_or_create_org_status_page(request.organization)
     if request.method == "POST":
-        form = StatusPageForm(request.POST, instance=status_page)
+        form = StatusPageForm(request.POST, request.FILES, instance=status_page)
         if form.is_valid():
             form.save()
+            if form.color_adjustment_note:
+                messages.info(request, form.color_adjustment_note)
             messages.success(request, "Status page settings were saved.")
             return redirect("statuspages:manage")
     else:
@@ -166,6 +203,7 @@ def status_page_manage(request):
             "group_name", "position", "id"
         )
     )
+    contrast_ratio = contrast_ratio_on_white(status_page.accent_color)
 
     return render(
         request,
@@ -175,6 +213,7 @@ def status_page_manage(request):
             "form": form,
             "component_form": component_form,
             "components": components,
+            "contrast_ratio": contrast_ratio,
             "nav_section": "status_page",
         },
     )

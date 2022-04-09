@@ -8,6 +8,7 @@ from statuspages.views import (
     public_status_page,
     public_status_subscribe,
     public_status_unsubscribe,
+    serve_statuspage_logo,
 )
 
 urlpatterns = [
@@ -31,6 +32,11 @@ urlpatterns = [
         "s/<slug:slug>/unsubscribe/<str:token>/",
         public_status_unsubscribe,
         name="public_status_unsubscribe",
+    ),
+    path(
+        "media/statuspage_logos/<str:filename>",
+        serve_statuspage_logo,
+        name="statuspage_logo",
     ),
     path("health/", health_check, name="health"),
     path("admin/", admin.site.urls),
