@@ -44,7 +44,7 @@ flowchart LR
 
 - **Database-driven scheduling:** Every monitor stores `next_check_at`. Celery Beat runs a small dispatcher every 10 seconds that locks due monitors with `SELECT ... FOR UPDATE SKIP LOCKED`, advances `next_check_at` inside the same transaction, and enqueues worker tasks via `transaction.on_commit`. Adding more Celery workers scales checks horizontally without double-checking a monitor.
 - **SSRF protection:** Monitors reject private, loopback, link-local (including cloud metadata), CGNAT and reserved addresses both on save and at TCP connect time (including across HTTP redirects). Set `ALLOW_PRIVATE_TARGETS=true` only when self-hosting on an internal network.
-- **Stack:** Python 3.10, Django 4.0, PostgreSQL 14, Redis 6.2, Celery 5.2, `httpx`, Django templates + `htmx` 1.7, Tailwind CSS 3.0 standalone CLI, WhiteNoise, and hand-written SVG charts.
+- **Stack:** Python 3.14, Django 6.1, PostgreSQL 18, Redis 8, Celery 5.7, `httpx`, Django templates + `htmx` 4, Tailwind CSS 4 standalone CLI, WhiteNoise, and hand-written SVG charts.
 
 ## Run with Docker
 
@@ -82,14 +82,14 @@ docker run --rm --network statuskit_default \
   -e POSTGRES_USER=statuskit \
   -e POSTGRES_PASSWORD=statuskit \
   -e REDIS_URL=redis://redis:6379/0 \
-  statuskit:dev sh -c "flake8 && black --check . && isort --check-only . && pytest"
+  statuskit:dev sh -c "ruff check . && ruff format --check . && pytest"
 ```
 
 All check runner tests run against local HTTP, TLS and TCP test servers with runtime-generated certificates and frozen timestamps — tests never connect to the public internet.
 
 ## Self-Hosting Notes
 
-- **Settings & secrets:** Set `DJANGO_SETTINGS_MODULE=statuskit.settings.prod`, `DEBUG=false`, a strong random `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` (with `https://` scheme, as required by Django 4.0), and `STATUSKIT_SITE_URL` (used for links in subscriber emails).
+- **Settings & secrets:** Set `DJANGO_SETTINGS_MODULE=statuskit.settings.prod`, `DEBUG=false`, a strong random `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` (with `https://` scheme, as required by Django 4.0+), and `STATUSKIT_SITE_URL` (used for links in subscriber emails).
 - **Reverse proxy & TLS:** Run behind Nginx or Caddy terminating HTTPS and forwarding `X-Forwarded-Proto: https`. If you enable proxy IP forwarding for rate limiting, set `TRUST_X_FORWARDED_FOR=true`.
 - **Static & media files:** WhiteNoise serves compiled static files directly from Gunicorn. Uploaded logos live in the `media_data` Docker volume (`/app/media/statuspage_logos/`) and are served through a locked-down view with strict raster `Content-Type` headers and `X-Content-Type-Options: nosniff`; on larger deployments you can also serve `/media/` directly from Nginx with `add_header X-Content-Type-Options nosniff;`.
 - **Email:** Point `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS=true`, and `DEFAULT_FROM_EMAIL` at your transactional SMTP provider instead of MailHog.

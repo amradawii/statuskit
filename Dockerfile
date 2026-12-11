@@ -1,9 +1,9 @@
-FROM python:3.10.1-slim-bullseye AS tailwind
+FROM python:3.14.11-slim-trixie AS tailwind
 
 WORKDIR /build
 
-ARG TAILWIND_VERSION=v3.0.12
-ARG TAILWIND_SHA256=b4da6c35914375fa2b9d63e261a4a6f09f98b745f0a672d70aca09aea8af2446
+ARG TAILWIND_VERSION=v4.3.5
+ARG TAILWIND_SHA256=e47695cee3f0d90623a91f3939b08bdee610eb5ad99340adff9d4145b284d6cc
 
 RUN python -c "import hashlib, os, urllib.request; \
     url = 'https://github.com/tailwindlabs/tailwindcss/releases/download/${TAILWIND_VERSION}/tailwindcss-linux-x64'; \
@@ -13,7 +13,6 @@ RUN python -c "import hashlib, os, urllib.request; \
     open('/usr/local/bin/tailwindcss', 'wb').write(data); \
     os.chmod('/usr/local/bin/tailwindcss', 0o755)"
 
-COPY tailwind.config.js ./
 COPY static/css/input.css ./static/css/input.css
 COPY . .
 
@@ -21,7 +20,7 @@ RUN mkdir -p static/css \
     && /usr/local/bin/tailwindcss -i static/css/input.css -o static/css/app.css --minify
 
 
-FROM python:3.10.1-slim-bullseye AS production
+FROM python:3.14.11-slim-trixie AS production
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -41,7 +40,7 @@ RUN addgroup --system statuskit \
     && DJANGO_SETTINGS_MODULE=statuskit.settings.prod \
        SECRET_KEY=build-only-collectstatic \
        ALLOWED_HOSTS=localhost \
-       python manage.py collectstatic --noinput \
+       python manage.py collectstatic --noinput --ignore input.css \
     && chown -R statuskit:statuskit /app
 
 USER statuskit

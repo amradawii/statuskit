@@ -196,6 +196,7 @@ def test_maintenance_suppresses_ssl_and_outage_alerts():
 
 
 def test_dev_settings_use_mailhog_smtp():
-    assert dev_settings.EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend"
-    assert dev_settings.EMAIL_HOST == "mailhog"
-    assert dev_settings.EMAIL_PORT == 1025
+    default_mailer = dev_settings.MAILERS["default"]
+    assert default_mailer["BACKEND"] == "django.core.mail.backends.smtp.EmailBackend"
+    assert default_mailer["OPTIONS"]["host"] == "mailhog"
+    assert default_mailer["OPTIONS"]["port"] == 1025

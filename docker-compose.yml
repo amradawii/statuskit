@@ -1,5 +1,3 @@
-version: "3.9"
-
 x-app-env: &app-env
   DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-statuskit.settings.dev}
   SECRET_KEY: ${SECRET_KEY:-dev-insecure-change-me}
@@ -23,13 +21,13 @@ x-app-env: &app-env
 
 services:
   postgres:
-    image: postgres:14.1
+    image: postgres:18.7-trixie
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-statuskit}
       POSTGRES_USER: ${POSTGRES_USER:-statuskit}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-statuskit}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-statuskit} -d ${POSTGRES_DB:-statuskit}"]
       interval: 5s
@@ -37,7 +35,7 @@ services:
       retries: 10
 
   redis:
-    image: redis:6.2.6
+    image: redis:8.6.10-trixie
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s

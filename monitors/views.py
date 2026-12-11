@@ -1,5 +1,6 @@
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
+from datetime import timezone as dt_timezone
 
 from django.contrib import messages
 from django.shortcuts import redirect, render
@@ -176,9 +177,7 @@ def _build_monitor_chart_context(monitor, range_key, now=None):
         ).order_by("date")
         samples = [
             (
-                timezone.datetime(
-                    r.date.year, r.date.month, r.date.day, tzinfo=timezone.utc
-                ),
+                datetime(r.date.year, r.date.month, r.date.day, tzinfo=dt_timezone.utc),
                 r.avg_ms,
             )
             for r in rollups

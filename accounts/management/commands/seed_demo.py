@@ -299,8 +299,7 @@ class Command(BaseCommand):
             incident=past_inc,
             status=Incident.STATUS_RESOLVED,
             message=(
-                "Rolled back upstream proxy config; "
-                "Checkout API is operating normally."
+                "Rolled back upstream proxy config; Checkout API is operating normally."
             ),
             author=user,
             created_at=now - timedelta(days=3, hours=1, minutes=42),

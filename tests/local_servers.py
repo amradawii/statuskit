@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from cryptography.x509.oid import NameOID
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 
 class LocalTestHTTPHandler(BaseHTTPRequestHandler):
@@ -105,7 +105,7 @@ def get_closed_local_port():
 
 
 def create_test_ca(common_name="StatusKit Test CA"):
-    now = datetime.now(dt_timezone.utc).replace(tzinfo=None)
+    now = datetime.now(dt_timezone.utc)
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     subject = x509.Name(
         [
@@ -113,6 +113,7 @@ def create_test_ca(common_name="StatusKit Test CA"):
             x509.NameAttribute(NameOID.COMMON_NAME, common_name),
         ]
     )
+    ski = x509.SubjectKeyIdentifier.from_public_key(key.public_key())
     cert = (
         x509.CertificateBuilder()
         .subject_name(subject)
@@ -122,6 +123,25 @@ def create_test_ca(common_name="StatusKit Test CA"):
         .not_valid_before(now - timedelta(days=365))
         .not_valid_after(now + timedelta(days=365))
         .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+        .add_extension(
+            x509.KeyUsage(
+                digital_signature=True,
+                content_commitment=False,
+                key_encipherment=False,
+                data_encipherment=False,
+                key_agreement=False,
+                key_cert_sign=True,
+                crl_sign=True,
+                encipher_only=False,
+                decipher_only=False,
+            ),
+            critical=True,
+        )
+        .add_extension(ski, critical=False)
+        .add_extension(
+            x509.AuthorityKeyIdentifier.from_issuer_subject_key_identifier(ski),
+            critical=False,
+        )
         .sign(key, hashes.SHA256())
     )
     return key, cert
@@ -137,12 +157,13 @@ def issue_test_cert(
     not_before_offset_days=-30,
     not_after_offset_days=60,
 ):
-    now = datetime.now(dt_timezone.utc).replace(tzinfo=None)
+    now = datetime.now(dt_timezone.utc)
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, common_name)])
     san_entries = [x509.DNSName(name) for name in san_dns] + [
         x509.IPAddress(ipaddress.ip_address(ip)) for ip in san_ips
     ]
+    ca_ski = ca_cert.extensions.get_extension_for_class(x509.SubjectKeyIdentifier).value
     cert = (
         x509.CertificateBuilder()
         .subject_name(subject)
@@ -152,6 +173,32 @@ def issue_test_cert(
         .not_valid_before(now + timedelta(days=not_before_offset_days))
         .not_valid_after(now + timedelta(days=not_after_offset_days))
         .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+        .add_extension(
+            x509.KeyUsage(
+                digital_signature=True,
+                content_commitment=False,
+                key_encipherment=True,
+                data_encipherment=False,
+                key_agreement=False,
+                key_cert_sign=False,
+                crl_sign=False,
+                encipher_only=False,
+                decipher_only=False,
+            ),
+            critical=True,
+        )
+        .add_extension(
+            x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]),
+            critical=False,
+        )
+        .add_extension(
+            x509.SubjectKeyIdentifier.from_public_key(key.public_key()),
+            critical=False,
+        )
+        .add_extension(
+            x509.AuthorityKeyIdentifier.from_issuer_subject_key_identifier(ca_ski),
+            critical=False,
+        )
         .add_extension(x509.SubjectAlternativeName(san_entries), critical=False)
         .sign(ca_key, hashes.SHA256())
     )

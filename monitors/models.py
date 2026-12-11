@@ -186,9 +186,9 @@ class Monitor(OrganizationScopedModel):
             errors["timeout_seconds"] = "Timeout must be between 1 and 30 seconds."
 
         if self.expected_status_code < 100 or self.expected_status_code > 599:
-            errors[
-                "expected_status_code"
-            ] = "Expected HTTP status code must be between 100 and 599."
+            errors["expected_status_code"] = (
+                "Expected HTTP status code must be between 100 and 599."
+            )
 
         if self.monitor_type in (self.TYPE_HTTP, self.TYPE_KEYWORD):
             parsed = urlparse(self.target)
@@ -200,14 +200,14 @@ class Monitor(OrganizationScopedModel):
             try:
                 host, port = parse_host_and_port(self.target, default_port=443)
             except ValueError:
-                errors[
-                    "target"
-                ] = "Enter a domain name such as example.com or example.com:443."
+                errors["target"] = (
+                    "Enter a domain name such as example.com or example.com:443."
+                )
             else:
                 if not host or port is None or port < 1 or port > 65535:
-                    errors[
-                        "target"
-                    ] = "Enter a valid domain name and port between 1 and 65535."
+                    errors["target"] = (
+                        "Enter a valid domain name and port between 1 and 65535."
+                    )
         elif self.monitor_type == self.TYPE_TCP:
             try:
                 host, port = parse_host_and_port(self.target, default_port=None)

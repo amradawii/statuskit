@@ -11,8 +11,9 @@ import httpcore
 import httpx
 from django.conf import settings
 from django.utils import timezone
-from httpcore._exceptions import ConnectError, ConnectTimeout, map_exceptions
-from httpcore.backends.sync import SyncBackend, SyncStream
+from httpcore import ConnectError, ConnectTimeout
+from httpcore._backends.sync import SyncBackend, SyncStream
+from httpcore._exceptions import map_exceptions
 
 from checks.causes import cause_for_exception, cause_for_http_status, cause_for_keyword
 from checks.models import CheckResult
@@ -81,6 +82,7 @@ def _open_tcp_socket(
     resolver=None,
     ip_validator=None,
     local_address=None,
+    socket_options=None,
 ):
     resolve_fn = resolver or socket.getaddrinfo
     dns_start = time.monotonic()
@@ -104,6 +106,8 @@ def _open_tcp_socket(
             candidate = socket.socket(family, socktype, proto)
             if timeout is not None:
                 candidate.settimeout(timeout)
+            for option in socket_options or ():
+                candidate.setsockopt(*option)
             if local_address is not None:
                 candidate.bind((local_address, 0))
             candidate.connect(sockaddr)
@@ -132,8 +136,8 @@ class TimedSyncStream(SyncStream):
     def start_tls(
         self,
         ssl_context: ssl.SSLContext,
-        server_hostname: str = None,
-        timeout: float = None,
+        server_hostname: Optional[str] = None,
+        timeout: Optional[float] = None,
     ):
         start = time.monotonic()
         stream = super().start_tls(
@@ -143,13 +147,16 @@ class TimedSyncStream(SyncStream):
         )
         elapsed_ms = int(round((time.monotonic() - start) * 1000))
         self._timings["tls_ms"] = (self._timings.get("tls_ms") or 0) + elapsed_ms
-        if isinstance(stream._sock, ssl.SSLSocket):
+        ssl_obj = stream.get_extra_info("ssl_object")
+        if ssl_obj is not None:
+            self._timings["peer_cert"] = ssl_obj.getpeercert()
+        elif isinstance(stream._sock, ssl.SSLSocket):
             self._timings["peer_cert"] = stream._sock.getpeercert()
         return TimedSyncStream(stream._sock, self._timings)
 
 
 class TimedSyncBackend(SyncBackend):
-    """httpcore 0.14 SyncBackend capturing DNS/TCP/TLS timings with pluggable DNS."""
+    """httpcore 1.0 SyncBackend capturing DNS/TCP/TLS timings with pluggable DNS."""
 
     def __init__(
         self,
@@ -165,10 +172,11 @@ class TimedSyncBackend(SyncBackend):
         self,
         host: str,
         port: int,
-        timeout: float = None,
-        local_address: str = None,
+        timeout: Optional[float] = None,
+        local_address: Optional[str] = None,
+        socket_options=None,
     ):
-        exc_map = {socket.timeout: ConnectTimeout, socket.error: ConnectError}
+        exc_map = {TimeoutError: ConnectTimeout, OSError: ConnectError}
         with map_exceptions(exc_map):
             sock = _open_tcp_socket(
                 host,
@@ -178,16 +186,17 @@ class TimedSyncBackend(SyncBackend):
                 resolver=self._resolver,
                 ip_validator=self._ip_validator,
                 local_address=local_address,
+                socket_options=socket_options,
             )
             return TimedSyncStream(sock, self._timings)
 
 
 class CheckHTTPTransport(httpx.HTTPTransport):
-    """HTTPTransport backed by our custom httpcore 0.14 network backend."""
+    """HTTPTransport backed by our custom httpcore 1.0 network backend."""
 
     def __init__(self, network_backend, verify=True, **kwargs):
-        super().__init__(verify=verify, **kwargs)
-        ssl_context = httpx.create_ssl_context(verify=verify, trust_env=False)
+        ssl_context = _build_ssl_context(verify=verify)
+        super().__init__(verify=ssl_context, **kwargs)
         self._pool = httpcore.ConnectionPool(
             ssl_context=ssl_context,
             max_connections=4,
